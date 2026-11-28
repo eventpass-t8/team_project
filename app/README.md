@@ -56,7 +56,14 @@ lib/
     di/injection.dart       the single composition root (get_it)
     router/app_router.dart  go_router + authRedirect (route guard); map of all routes
     router/routes.dart      every path (features import this, not the router)
-    router/home_shell.dart  bottom navigation bar: Events, My clubs
+    router/home_shell.dart  floating bottom bar: Home, Tickets, Clubs, Profile
+    router/splash_gate.dart the splash minimum time, listened to by the router
+    theme/                  YorPass design system: app_colors.dart (THE palette),
+                            app_theme.dart (light + dark), app_spacing.dart
+                            (spacing, radii, 52 px buttons, motion), app_background.dart
+    brand/app_brand.dart    name "YorPass", tagline, logo files
+    widgets/app_icon.dart   Phosphor icons (SVG, MIT) + AppIcon + IconBubble
+    widgets/app_logo.dart, gradient_button.dart, password_field.dart, motion.dart
     app_bloc_observer.dart  logs bloc transitions (types only)
     pagination/paginated.dart  one page of a list + hasMore (every list feature)
     bloc/event_transformers.dart  debounceRestartable for search boxes (F8)
@@ -66,13 +73,28 @@ lib/
       domain/   entities (User with role), repository contract, use cases
       data/     UserModel, AuthRemoteDataSource (Dio), AuthRepositoryImpl
       presentation/  AuthBloc (events, states), login and register pages
-    events/                 signed-in home: browse, search, filter (Member 3)
-      domain/   CampusEvent, EventsRepository contract, GetEvents / GetCachedEvents
-      data/     CampusEventModel, remote (GET /events) + local (device cache) sources
-      presentation/  EventsBloc (debounced search, droppable next page,
-                     cache then network, optional club filter), events list
-                     page, event card
+    events/                 browse, search, filter, details, create/edit/cancel (Member 3)
+      domain/   CampusEvent, EventDraft, EventsRepository, use cases
+      data/     CampusEventModel, remote (/events) + local (device cache) sources
+      presentation/  EventsBloc (debounced search, droppable paging, cache then
+                     network, optional club filter), EventDetailCubit,
+                     EventFormCubit (422 under fields), list / details / form pages
+    tickets/                registration and "My tickets" (Member 3 screens)
+      presentation/  RegistrationCubit, MyTicketsBloc (optimistic cancel + rollback,
+                     saved copy per user when offline), TicketQrCubit (QR code,
+                     saved copy in secure storage offline)
     clubs/                  my clubs and my role in a club (read only)
+    settings/               theme System / Light / Dark (ThemeCubit, shared_preferences), Profile tab
+    splash/                 brand splash: random sentences (FR/EN), next event from the cache
+    dashboard/              organizer figures of an event (GET /events/:id/dashboard)
+    check_in/               QR check-in + offline outbox (Member 4)
+      domain/   PendingCheckIn (UUID v4 idempotency key), CheckInResult,
+                CheckInRepository contract, one use case per action
+      data/     versioned SharedPreferencesAsync outbox (checkin.outbox.v1),
+                remote source (online scan, sync batches <= 100, bundle),
+                repository impl with §7 status mapping
+      presentation/  CheckInBloc (droppable capture, restartable sync),
+                     scanner page with manual token entry, status chips
 test/                       bloc_test, repository, widget, interceptor, error mapper, route guard
 ```
 
@@ -92,3 +114,48 @@ test/                       bloc_test, repository, widget, interceptor, error ma
   from the clubs API (`myRole`).
 - Error codes from the API: `docs/api-conventions.md`. A 409 `CONCURRENT_UPDATE`
   can be retried; a 503 `TRANSACTION_OUTCOME_UNKNOWN` means reload, then retry.
+  The error mapper keeps the API `code` and `details` (e.g. `checkedInAt`) in
+  `ApiFailure`; `failure.isRetryable` distinguishes terminal check-in errors
+  (`INVALID_QR`, `WRONG_EVENT`, `ALREADY_CHECKED_IN`, `TICKET_NOT_CONFIRMED`,
+  `IDEMPOTENCY_KEY_REUSED`) from retryable ones (network/5xx, `CONCURRENT_UPDATE`,
+  `TRANSACTION_OUTCOME_UNKNOWN`).
+
+## Check-in (Member 4)
+
+Route `/events/:eventId/check-in` (`AppRoutes.checkIn(eventId)`) is behind the
+same auth redirect as `/home`. Organizers and door staff of the club open it
+with **Scan tickets** on the event details (Member 3 integration): the event is
+given by the route, so only the QR is scanned. The page uses `mobile_scanner`
+for QR codes and also offers a manual QR-token field (useful for tests and
+devices without a camera).
+
+Each scan gets **one UUID v4 idempotency key** and is written to
+`checkin.outbox.v1` (SharedPreferencesAsync) **before** any request. The key is
+reused on every retry; the outbox is sorted by `scannedAt` for audit only — the
+server decides check-ins by arrival order. `syncOutbox()` sends at most 100
+items per batch and applies the contract mapping:
+
+| Server result / failure | Device state |
+|---|---|
+| `accepted`, `duplicate` | `synced` |
+| `already_checked_in` | `conflict` (shows the server `checkedInAt`) |
+| `rejected` + reason | `rejected` |
+| network, 5xx, 409 `CONCURRENT_UPDATE`, 503 `TRANSACTION_OUTCOME_UNKNOWN` | stays `pendingSync` |
+
+The QR is always **verified by the server**: `GET /events/:eventId/check-in-bundle`
+is only an optional, stale offline pre-check (no local signature validation,
+no `jose` dependency).
+
+### Camera permissions
+
+- Android: `android.permission.CAMERA` and an optional camera feature are
+  declared in `android/app/src/main/AndroidManifest.xml`. `minSdk` is at
+  least 21 (CameraX requirement).
+- iOS: `NSCameraUsageDescription` is set in `ios/Runner/Info.plist`.
+
+The check-in API contract test is skipped unless `INTEGRATION_API_URL` is set,
+like the auth/events ones:
+
+```powershell
+flutter test test/integration --dart-define=INTEGRATION_API_URL=http://127.0.0.1:3001/api/v1
+```

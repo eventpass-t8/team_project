@@ -17,6 +17,10 @@ class CampusEvent extends Equatable {
     required this.confirmedCount,
     required this.seatsLeft,
     required this.status,
+    this.posterUrl,
+    this.guests = const [],
+    this.dressCode,
+    this.category,
   });
 
   final String id;
@@ -37,6 +41,21 @@ class CampusEvent extends Equatable {
   /// `published` or `cancelled` (api: EVENT_STATUSES).
   final String status;
 
+  // Optional fields PROPOSED to Member 2 (names to confirm). The API does
+  // not send them yet: each one is hidden on screen while it is missing.
+
+  /// Poster image (http or https address), or `null`.
+  final String? posterUrl;
+
+  /// Guest artists or speakers; empty when unknown.
+  final List<String> guests;
+
+  /// e.g. "All white", or `null`.
+  final String? dressCode;
+
+  /// e.g. "Concert", or `null`.
+  final String? category;
+
   bool get isUnlimited => capacity == null;
   bool get isFull => seatsLeft == 0;
   bool get isCancelled => status == 'cancelled';
@@ -54,5 +73,9 @@ class CampusEvent extends Equatable {
     confirmedCount,
     seatsLeft,
     status,
+    posterUrl,
+    guests,
+    dressCode,
+    category,
   ];
 }

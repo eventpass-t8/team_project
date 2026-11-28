@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../theme/app_colors.dart';
+import 'app_icon.dart';
 
 // Shared views for the four states of a screen that loads data (F7):
 // loading, empty, error (with retry) and content. Every feature reuses them
@@ -18,12 +20,12 @@ class EmptyView extends StatelessWidget {
     super.key,
     required this.title,
     this.message,
-    this.icon = Icons.inbox_outlined,
+    this.icon = AppIcons.empty,
   });
 
   final String title;
   final String? message;
-  final IconData icon;
+  final AppIconData icon;
 
   @override
   Widget build(BuildContext context) {
@@ -34,7 +36,21 @@ class EmptyView extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 56, color: theme.colorScheme.outline),
+            Container(
+              width: 112,
+              height: 112,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: LinearGradient(
+                  colors: [
+                    AppColors.gradientStart.withValues(alpha: 0.18),
+                    AppColors.gradientEnd.withValues(alpha: 0.18),
+                  ],
+                ),
+              ),
+              child: AppIcon(icon, size: 52, gradient: true),
+            ),
             const SizedBox(height: 16),
             Text(
               title,
@@ -71,7 +87,7 @@ class ErrorView extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.cloud_off, size: 56, color: theme.colorScheme.error),
+            AppIcon(AppIcons.offline, size: 56, color: theme.colorScheme.error),
             const SizedBox(height: 16),
             Text(
               message,
@@ -81,7 +97,7 @@ class ErrorView extends StatelessWidget {
             const SizedBox(height: 16),
             FilledButton.icon(
               onPressed: onRetry,
-              icon: const Icon(Icons.refresh),
+              icon: const AppIcon(AppIcons.refresh),
               label: const Text('Retry'),
             ),
           ],
