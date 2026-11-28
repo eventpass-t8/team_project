@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>YorPass - Final report</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  body { font-size: 10.6pt; }
+  h2 { break-before: page; font-size: 16pt; }
+  table { font-size: 9.2pt; }
+  .mermaid svg { max-height: 135mm; }
+</style>
+</head>
+<body>
+
+<section class="cover">
+  <img src="../../app/assets/brand/logo_rose.png" alt="YorPass logo">
+  <h1>YorPass</h1>
+  <div class="sub">Final report · Project T8 "EventPass" · Advanced Mobile Development</div>
+  <table>
+    <tr><th>Written for</th><td>an engineer who takes over the project</td></tr>
+    <tr><th>Team</th><td>Member 1 TaniaW777 · Member 2 jonathan-onjd · Member 3 christelle-dehoumon · Member 4 Dgkhl</td></tr>
+    <tr><th>Repository</th><td>github.com/eventpass-t8/team_project (branch <code>develop</code>)</td></tr>
+    <tr><th>Live demo</th><td>yorpass.netlify.app · yorpass-api.onrender.com</td></tr>
+    <tr><th>Start here</th><td><code>README.md</code> (setup in about ten minutes), <code>docs/architecture.md</code>, <code>docs/decisions.md</code> (38 ADRs)</td></tr>
+  </table>
+</section>
+
+<h2>1. What the product does</h2>
+<p>YorPass lets campus clubs publish events and lets students register to them, then controls the entrance. A club organizer creates an event with a capacity; a student registers in one tap and the server answers <em>confirmed</em> or <em>waiting list, position N</em>; when a confirmed attendee cancels, the first person waiting is promoted automatically. A confirmed ticket shows a QR code signed by the server, kept on the phone for the entrance. Organizers and door staff scan it: each ticket enters once, and scans made without network are synchronised later. Organizers follow registrations, waiting list, attendance and registrations per day on a dashboard. Everything runs from one Flutter code base, as an Android app and as a web app, against one REST API.</p>
+<div class="shots phone">
+  <figure><img src="../screenshots/tickets-empty-light.jpg" alt="Tickets, empty state"><figcaption>Tickets, empty state</figcaption></figure>
+    <figure><img src="../screenshots/home-light.jpg" alt="Home"><figcaption>Home, light theme</figcaption></figure>
+  <figure><img src="../screenshots/event-details-dark.jpg" alt="Event details"><figcaption>Event details, dark theme</figcaption></figure>
+  <figure><img src="../screenshots/ticket-qr.jpg" alt="Ticket with QR code"><figcaption>Ticket with its signed QR code</figcaption></figure>
+  <figure><img src="../screenshots/profile-light.jpg" alt="Profile"><figcaption>Profile and theme choice</figcaption></figure>
+</div>
+<p class="small">Captured from the Android release APK on a phone, signed in as the demo student.</p>
+<table>
+  <tr><th>Screen</th><th>What it shows</th></tr>
+  <tr><td>Home</td><td>greeting, search with debounce, "Upcoming only" filter, "This week" swipeable cards with dots, all events as picture cards with places left; offline banner with the date of the saved list</td></tr>
+  <tr><td>Event details</td><td>big picture, start, end, place, places left, description; Register or "You are registered" / waiting list position; for organizers: Edit, Dashboard, Scan tickets, Cancel</td></tr>
+  <tr><td>Tickets</td><td>my registrations with status in words, Show QR code, instant cancellation</td></tr>
+  <tr><td>Ticket</td><td>paper-ticket layout (notches, dashed line), holder name, status, QR black on white in both themes</td></tr>
+  <tr><td>Clubs, Profile</td><td>my clubs and role; profile with initials, theme System / Light / Dark, sign out</td></tr>
+  <tr><td>Dashboard, Scanner</td><td>counts, attendance rate, registrations per day; camera scan, outbox, Sync</td></tr>
+</table>
+
+<h2>2. Architecture of the API and of the app</h2>
+<h3>API: a modular monolith</h3>
+<div class="mermaid">
+flowchart LR
+  REQ([request]) --> MW["helmet, cors, json 100 kB, pino-http"] --> RT["router (modules/x/x.routes.ts)"] --> AU["authenticate + loadActor"] --> CT["controller: Zod parse"] --> SV["service: rules, assertClubRole, transactions"] --> MD[(Mongoose models)]
+  SV -- AppError --> EH["errorHandler: { error: { code, message, details } }"]
+</div>
+<p>One Express 5 application, one folder per feature under <code>api/src/modules/</code> (<code>auth</code>, <code>users</code>, <code>clubs</code>, <code>events</code>, <code>tickets</code>, <code>checkins</code>, <code>dashboard</code>), each with <code>routes</code>, <code>controller</code>, <code>schemas</code>, <code>service</code> and <code>model</code>; shared middleware in <code>api/src/shared/</code>. Controllers parse and shape; services hold the rules and are tested directly. Registrations, cancellations, membership changes and check-ins run in MongoDB transactions with bounded retries (ADR-027, ADR-028), which is why the API refuses to start without a replica set (ADR-029).</p>
+<h3>App: feature-first Clean Architecture</h3>
+<div class="mermaid">
+flowchart LR
+  P["presentation: pages + BLoC/Cubit"] --> D["domain: entities, use cases, repository contracts (pure Dart)"]
+  DA["data: repository implementations, remote (Dio) and local data sources"] -. implements .-> D
+  DA --> C["core: Dio + AuthInterceptor, get_it, go_router, secure storage, theme"]
+</div>
+<p>Eight features (<code>auth</code>, <code>events</code>, <code>tickets</code>, <code>clubs</code>, <code>dashboard</code>, <code>check_in</code>, <code>settings</code>, <code>splash</code>). Repositories return a sealed <code>Result</code>; <code>guard()</code> maps every <code>DioException</code> to a <code>Failure</code> once. One Dio instance carries the token and refreshes it once on a 401, queuing concurrent requests. One composition root (<code>core/di/injection.dart</code>), one pure route guard.</p>
+<h3>What we kept from the lab and what we changed</h3>
+<table>
+  <tr><th>Area</th><th>Kept from the lab</th><th>Changed, and why</th></tr>
+  <tr><td>API structure</td><td>config / shared / modules layout, Zod, Express 5, TypeScript without a build step, <code>node:test</code> + supertest (ADR-001, ADR-004)</td><td>added transactions with retries and a replica-set check, because capacity and check-in rules must hold under concurrency (ADR-027 to ADR-029)</td></tr>
+  <tr><td>Errors</td><td>one error envelope, central handler</td><td>oversized bodies answer 413 instead of 500 (ADR-007); a duplicate-e-mail race answers 409 instead of 500 (ADR-015)</td></tr>
+  <tr><td>Startup and tests</td><td><code>.env</code> files, test database guard</td><td>clean failure without a database (ADR-008); the guard checks the real database name and <code>NODE_ENV</code> (ADR-009); <code>ACCESS_TOKEN_TTL</code> validated at startup (ADR-013)</td></tr>
+  <tr><td>Authentication</td><td>Argon2id, JWT access tokens, rotating refresh tokens</td><td>e-mail normalised before validation, because Zod 4 rejected <code>" Ada@Mail.COM "</code> (ADR-014); rotation re-checks a concurrent revocation (ADR-019)</td></tr>
+  <tr><td>App foundation</td><td>Lab 3 structure: core, auth feature, get_it, go_router, Dio <code>QueuedInterceptor</code>, secure storage, BLoC (ADR-035)</td><td>no default <code>API_BASE_URL</code> (a missing value shows a configuration screen); <code>droppable()</code> on login; no refresh token = session over; pure <code>authRedirect</code>; logs without headers or bodies</td></tr>
+  <tr><td>Beyond the lab</td><td></td><td>clubs and club roles, events and tickets with a waiting list, signed QR and offline check-in, dashboard aggregation, design system (themes, icons, splash), offline copies of the list, tickets and QR</td></tr>
+</table>
+
+<h2>3. Security</h2>
+<h3>Authentication flow</h3>
+<div class="mermaid">
+sequenceDiagram
+  participant App
+  participant API
+  App->>API: POST /auth/login (email, password)
+  API->>API: Argon2id verify, new refresh token stored as a SHA-256 hash
+  API-->>App: access token (HS256, 15 min) + refresh token
+  App->>API: requests with Bearer access token
+  API-->>App: 401 when the access token expired
+  App->>API: POST /auth/refresh (once, other requests queued)
+  API-->>App: new pair, old refresh token marked used
+  Note over API: a used refresh token presented again: the whole family is revoked
+</div>
+<p><strong>Authorization.</strong> The identity comes from the verified token only. The global role (<code>user</code> / <code>admin</code>) and the club roles (<code>organizer</code> / <code>staff</code>, memberships) are checked in the services with <code>requireRole</code> and <code>assertClubRole</code>; club writes re-check the role inside the transaction. The admin has no bypass on club data. Hidden objects answer 404, visible but forbidden actions 403 (ADR-024). The app hides buttons according to <code>myRole</code>, but never relies on it.</p>
+<h3>OWASP API Security Top 10 (2023)</h3>
+<table>
+  <tr><th>Risk</th><th>Our defence</th></tr>
+  <tr><td>API1 Broken object level authorization</td><td>every ticket, club and event action checks ownership or club role in the service; another user's ticket answers 404; covered by authorization tests</td></tr>
+  <tr><td>API2 Broken authentication</td><td>Argon2id, short HS256 tokens with a fixed algorithm list, rotating refresh tokens with reuse detection, per-IP rate limits on login and register</td></tr>
+  <tr><td>API3 Broken object property level authorization</td><td>Zod drops unknown fields (a client cannot set <code>role</code>, <code>club</code> or counters); DTOs never return password or token hashes</td></tr>
+  <tr><td>API4 Unrestricted resource consumption</td><td>JSON bodies capped at 100 kB (413), page size at most 100, sync batches at most 100 items, credential rate limits</td></tr>
+  <tr><td>API5 Broken function level authorization</td><td>admin-only club creation, organizer-only event writes and dashboard, staff or organizer for check-ins, all enforced on the server</td></tr>
+  <tr><td>API6 Unrestricted access to sensitive business flows</td><td>capacity and waiting list in transactions; one ticket per person and event; one check-in per ticket; idempotency keys on scans</td></tr>
+  <tr><td>API7 Server side request forgery</td><td>the API never fetches a URL given by a client (a future <code>posterUrl</code> is only displayed by the app, http/https only)</td></tr>
+  <tr><td>API8 Security misconfiguration</td><td>helmet headers, <code>x-powered-by</code> off, one CORS origin online, environment validated at startup, secrets only in the hosting platform</td></tr>
+  <tr><td>API9 Improper inventory management</td><td>one versioned prefix <code>/api/v1</code>, every endpoint documented in <code>api-conventions.md</code></td></tr>
+  <tr><td>API10 Unsafe consumption of APIs</td><td>no third-party API is consumed; the QR token is verified (signature, issuer, type, expiry) before any use</td></tr>
+</table>
+<p class="small">Not covered: no third-party audit; a logged-out access token stays valid up to 15 minutes (ADR-020); the scanner does not show the holder's name, so a QR shown by someone else is accepted if scanned first.</p>
+
+<h2>4. State management: two blocs in detail</h2>
+<h3>EventsBloc (Home and club page)</h3>
+<table>
+  <tr><th>Event</th><th>Transformer</th><th>Why</th></tr>
+  <tr><td><code>EventsStarted</code>, <code>EventsRefreshed</code></td><td>droppable</td><td>a double tap on Retry sends one request</td></tr>
+  <tr><td><code>EventsSearchChanged(query)</code></td><td>debounce 400 ms + restartable</td><td>one request when the user stops typing; an older search still running is cancelled</td></tr>
+  <tr><td><code>EventsUpcomingToggled(value)</code></td><td>restartable</td><td>only the last position of the switch matters</td></tr>
+  <tr><td><code>EventsNextPageRequested</code></td><td>droppable</td><td>scrolling fires many notifications; a page is never loaded twice</td></tr>
+</table>
+<p><strong>State.</strong> One immutable <code>EventsState</code> with <code>status</code> (initial, loading, success, failure), <code>events</code>, <code>query</code>, <code>upcomingOnly</code>, <code>page</code>, <code>hasMore</code>, <code>isLoadingMore</code>, <code>cachedAt</code> and <code>failure</code>. One class rather than one class per state, because the list must survive a refresh, a next page or a failure: a failed refresh keeps the events on screen and shows a snackbar.</p>
+<p><strong>Cache then network.</strong> On start, the bloc first emits the first page saved on the phone (with <code>cachedAt</code>, shown as an "Offline" banner), then the network answer replaces it. Only the unfiltered general list is cached. A private <code>_version</code> counter is incremented each time the list is replaced (start, search, filter); an answer that arrives for an older version is ignored, so a slow old request can never overwrite a newer search.</p>
+<h3>MyTicketsBloc (Tickets tab)</h3>
+<p><strong>Events:</strong> <code>MyTicketsStarted</code> and <code>MyTicketsRefreshed</code> (droppable), <code>MyTicketsNextPageRequested</code> (droppable), <code>MyTicketCancelRequested(ticketId)</code> (concurrent: two different tickets can be cancelled at the same time). <strong>State:</strong> <code>status</code>, <code>tickets</code>, <code>page</code>, <code>hasMore</code>, <code>pendingCancelIds</code>, <code>cancelFailure</code>, <code>cachedAt</code>.</p>
+<div class="mermaid">
+sequenceDiagram
+  participant UI as Tickets page
+  participant B as MyTicketsBloc
+  participant API
+  UI->>B: MyTicketCancelRequested(t1)
+  B-->>UI: t1 shown cancelled at once, id added to pendingCancelIds
+  B->>API: DELETE /tickets/t1
+  alt 204
+    B-->>UI: pending id removed, nothing else changes
+  else refused (e.g. 409 already used) or offline
+    B-->>UI: t1 put back exactly as it was, cancelFailure shown in a snackbar
+  end
+</div>
+<p>This is the optimistic update with rollback required by F8: the user never waits, and the screen is always corrected if the server disagrees. A second tap on a ticket being cancelled is ignored through <code>pendingCancelIds</code>. Offline, the bloc shows the copy of the first page saved for the signed-in user, so tickets and their saved QR codes stay reachable at the door.</p>
+
+<h2>5. Testing</h2>
+<table>
+  <tr><th>Suite</th><th>How</th><th>What it proves</th></tr>
+  <tr><td>API integration and unit tests</td><td><code>node:test</code> + supertest against a real MongoDB test replica set (Docker); services also tested directly</td><td>authentication and rotation, rate limits, authorization matrix, membership transactions and races, events, tickets, waiting list and promotion, QR signing and verification, check-in and sync results, dashboard counts, error envelope, startup checks, test-database guard</td></tr>
+  <tr><td>App unit and bloc tests</td><td><code>bloc_test</code> + mocktail, success and failure paths</td><td>every bloc and cubit, repositories (cache, offline copies, tolerant parsing), models, interceptor, error mapper, route guard</td></tr>
+  <tr><td>App widget tests</td><td>pumped screens with mocked blocs</td><td>the four states of each screen, event details by role, ticket QR, password field, "This week", small screen (320 px) with text at 160 % without overflow</td></tr>
+  <tr><td>App to API contract tests</td><td>the real data layer against a running API (<code>--dart-define=INTEGRATION_API_URL</code>)</td><td>the JSON the app parses is the JSON the API sends, through a full organizer and attendee scenario</td></tr>
+  <tr><td>CI</td><td>GitHub Actions on every pull request</td><td>API type-check and tests; app format, analyze and tests; green on all 17 pull requests</td></tr>
+</table>
+<p><strong>Latest results on the consolidated code.</strong> App: format clean, analyze clean, 278 tests passed, 6 skipped (the contract tests, which need a running API). API: type-check passed; the test suites pass in CI (pull request #17). On one team member's machine the local MongoDB 8.0 test container crashes (segmentation fault while creating an index), so the local run could not complete; CI is the reference.</p>
+<p><strong>Not tested, and why.</strong> No test on a real device in CI (needs a phone; done by hand, see the release checklist); no iOS build (no Mac available); the contract tests do not run in CI (they need a deployed API and an organizer account); no load test (out of scope; concurrency correctness is tested with simultaneous requests instead); no automated UI test of the camera scanner (the camera is not available in widget tests; the manual token field is tested).</p>
+
+<h2>6. The advanced feature: offline check-in</h2>
+<div class="mermaid">
+sequenceDiagram
+  participant S as Staff app
+  participant O as Outbox (phone)
+  participant API
+  S->>O: scan saved first: key (UUID v4), qrToken, eventId, scannedAt
+  alt online
+    S->>API: POST /events/:id/check-ins
+    API-->>S: accepted or duplicate
+    S->>O: synced
+  else offline
+    S->>O: stays pendingSync
+  end
+  S->>API: later, POST /check-ins/sync (up to 100 items)
+  API-->>S: per item: accepted, duplicate, already_checked_in, rejected or retry
+  S->>O: synced, conflict or rejected, retry keeps the SAME key
+</div>
+<p><strong>Design.</strong> A scan is written to a durable outbox before any request, so it survives a crash or a dead network. Each scan gets one idempotency key that is reused on every retry; the unique index on <code>idempotencyKey</code> applies a scan at most once, and the unique index on <code>ticket</code> guarantees one check-in per ticket even if two phones scanned the same QR offline. The server always decides, in arrival order; <code>scannedAt</code> is kept for audit only, because phone clocks cannot be trusted. Errors are classified once: terminal ones (invalid QR, wrong event, not confirmed) end as <em>rejected</em>, transient ones (network, concurrent update, unknown transaction outcome) stay pending and are retried with the same key.</p>
+<p><strong>Difficulties.</strong> (1) Choosing what a phone may decide alone: we kept the server as the only judge, so an offline phone records but never accepts definitively. (2) Two devices scanning the same ticket: solved by the unique index and an explicit <code>already_checked_in</code> result shown as a conflict. (3) Retrying safely after a timeout whose outcome is unknown: solved by keeping the key. (4) Integrating the scanner into the event page without changing its logic: the event is now given by the route instead of being typed. (5) Still open: the API serves a public-key bundle for an offline pre-check, which the scanner does not use yet; and an app started without network goes to the sign-in page, which limits the offline copies to an app that was already open.</p>
+
+<h2>7. Three technical decisions we would make differently</h2>
+<ol>
+  <li><strong>Protect the branches from the first day.</strong> The first pull requests were merged before review and CI were required. Branch protection (green CI, one approval, no force push) caught nothing wrong later, but it should have framed the whole project, and the reviews would have shared knowledge earlier.</li>
+  <li><strong>Deploy and seed demo data early.</strong> The API and the web app were deployed at the end, and the demo accounts were created by a script that is not in the repository. Deploying during the walking skeleton, with a versioned seed script, would have tested the hosting, HTTPS, CORS and the replica set for weeks instead of days, and would let anyone reproduce the demo.</li>
+  <li><strong>Agree on the data each screen needs before writing the DTOs.</strong> "My tickets" loads one event per distinct ticket because the ticket DTO carries only an <code>eventId</code>, and an early request to embed a summary would have broken the app's parser. A short screen-by-screen data contract between the app and API leads at the start would have avoided both, and the same reasoning applies to an offline-first session at startup.</li>
+</ol>
+
+<h2>8. Individual contributions</h2>
+<p class="small">One paragraph per member about their own work, with links to the pull requests that show it.</p>
+
+<h3>Member 3: christelle-dehoumon (app lead, product and UX)</h3>
+<p>I designed the user journeys, navigation map and screens, and built most of the Flutter app on top of the team's foundation: the events list with debounced search, paging and an offline cache (<a href="https://github.com/eventpass-t8/team_project/pull/2">#2</a>), My clubs and club pages (<a href="https://github.com/eventpass-t8/team_project/pull/4">#4</a>), event details and the organizer forms with server field errors (<a href="https://github.com/eventpass-t8/team_project/pull/7">#7</a>), registration and Tickets with an optimistic cancellation (<a href="https://github.com/eventpass-t8/team_project/pull/8">#8</a>), the QR ticket with an offline copy (<a href="https://github.com/eventpass-t8/team_project/pull/9">#9</a>), the dashboard screen (<a href="https://github.com/eventpass-t8/team_project/pull/10">#10</a>) on top of the dashboard API module I wrote as a single MongoDB aggregation (<a href="https://github.com/eventpass-t8/team_project/pull/3">#3</a>), the scanner entry from the event page and Tickets offline (<a href="https://github.com/eventpass-t8/team_project/pull/11">#11</a>), tolerant parsing of the data expected from the API (<a href="https://github.com/eventpass-t8/team_project/pull/12">#12</a>), fixes on the event details and the documentation for Member 2 (<a href="https://github.com/eventpass-t8/team_project/pull/13">#13</a>) and the YorPass design system, splash, themes and icons (<a href="https://github.com/eventpass-t8/team_project/pull/14">#14</a>, <a href="https://github.com/eventpass-t8/team_project/pull/15">#15</a>). I also wrote the UX design document (<a href="https://github.com/eventpass-t8/team_project/pull/5">#5</a>) and the repository documentation (<a href="https://github.com/eventpass-t8/team_project/pull/17">#17</a>), set up the online demo (Render, Atlas, Netlify), and created the team's GitHub organisation and branch rules. The hardest part was keeping every screen honest about the network: four states everywhere, offline copies that never hide a server error, and an optimistic update that always rolls back.</p>
+
+<h3>Member 1: TaniaW777 (team lead)</h3>
+<p>As team lead I was responsible for the foundation, so that the other members could start on solid ground; it was delivered in <a href="https://github.com/eventpass-t8/team_project/pull/1">#1</a>. On the API: the Express 5 and TypeScript setup, environment validation, logging, centralised error handling and security middleware; authentication with Argon2id, short-lived access tokens, rotating refresh tokens with reuse detection and rate limits; users, clubs, memberships and the club-scoped <code>assertClubRole</code> check; and a first version of events and tickets with capacity and the waiting list. On the app: the Clean Architecture skeleton, dependency injection, the router guard, secure token storage, the Dio interceptor and the sign-in and register screens. I also wrote the CI workflow, most of the ADRs and the API documentation, prepared the integration points for check-in, and reviewed and merged every pull request. The main difficulties were refresh-token rotation (detecting a reused token without logging out a user whose two requests refreshed at the same time) and transactions: they need a MongoDB replica set, so the local database, the tests and the CI all had to run one. Coordinating four people while the foundation was still moving was the other challenge.</p>
+
+<h3>Member 2: jonathan-onjd (API, events and tickets)</h3>
+<p>My area was the API for events, registration, capacity, the waiting list and tickets. The first version of these modules was committed with the team foundation in <a href="https://github.com/eventpass-t8/team_project/pull/1">#1</a>, so my work was to understand that code and extend it without breaking the app that already used it (<a href="https://github.com/eventpass-t8/team_project/pull/16">#16</a>). I added the optional <code>eventId</code> filter on <code>GET /tickets/me</code>, validated with Zod and applied after the attendee check, so the app can ask directly whether the user already holds a ticket for an event. I added tests on the events suite (filters, pagination) and on the tickets suite (DTO structure, error cases), and I updated the API conventions, the ticket contract and the requirements traceability. The main difficulties were working in code I had not written, keeping my branch in line with a <code>develop</code> branch that changed every day, and the search: a case-insensitive substring search uses a regular expression that the indexes cannot optimise, so I documented requirement A10 as only partly met instead of hiding it.</p>
+
+<h3>Member 4: Dgkhl (quality lead, QR and offline check-in)</h3>
+<p>In PR <a href="https://github.com/eventpass-t8/team_project/pull/6">#6</a>, I implemented the Member 4 check-in flow end to end. On the API side I added the <code>api/src/modules/checkins/</code> module: EdDSA-signed QR tokens generated with jose (<code>qr.service.ts</code>) and served through <code>GET /api/v1/tickets/:ticketId/qr</code>, plus idempotent, transaction-based check-in creation with conflict detection (<code>checkin.service.ts</code>, controller, schemas, models and routes). I wired authenticated routes for <code>POST/GET /api/v1/events/:eventId/check-ins</code>, <code>GET /api/v1/events/:eventId/check-in-bundle</code> and <code>POST /api/v1/check-ins</code> for offline batch synchronisation, and documented them in <code>docs/api-conventions.md</code>, the API README and <code>requests.http</code>. In the Flutter app I built the <code>app/lib/features/check_in/</code> feature with Clean Architecture layers, a <code>mobile_scanner</code> page, a durable <code>SharedPreferencesAsync</code> outbox (<code>checkin.outbox.v1</code>) and BLoC-driven retry/conflict handling, plus DI and router wiring. I added API unit tests and Flutter bloc, repository, data-source, widget and API-contract tests: 198 API and 90 App tests passed locally, and both CI checks were green. The hardest part was designing idempotent check-in and offline reconciliation so a resubmitted scan could never double-check a ticket.</p>
+
+</body>
+</html>
