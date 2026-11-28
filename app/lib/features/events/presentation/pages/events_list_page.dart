@@ -142,7 +142,7 @@ class _Header extends StatelessWidget {
           ),
           const SizedBox(height: AppSpacing.m),
           Text(
-            firstName.isEmpty ? 'Hi there 👋' : 'Hi, $firstName 👋',
+            firstName.isEmpty ? 'Hi there' : 'Hi, $firstName',
             style: theme.textTheme.headlineSmall,
           ),
           Text(
