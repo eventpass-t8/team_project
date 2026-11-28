@@ -344,4 +344,72 @@ void main() {
       expect(await repository.getMyTickets(page: 1), isA<Ok<dynamic>>());
     });
   });
+
+  test('an incomplete embedded event is replaced by the real one', () async {
+    final json = ticketJson('t1', eventId: 'e1')..['event'] = {'title': 'Jazz'};
+    when(() => tickets.fetchMyTickets(page: 1)).thenAnswer(
+      (_) async => Paginated(
+        items: [TicketModel.fromJson(json)],
+        page: 1,
+        totalPages: 1,
+        total: 1,
+      ),
+    );
+    when(
+      () => events.fetchEvent('e1'),
+    ).thenAnswer((_) async => CampusEventModel.fromJson(eventJson('e1')));
+
+    final result = await repository.getMyTickets(page: 1);
+
+    expect(
+      (result as Ok<Paginated<Ticket>>).value.items.single.event?.id,
+      'e1',
+    );
+  });
+
+  group('findMyTicketForEvent ("already registered")', () {
+    Paginated<TicketModel> pageWith(List<String> eventIds) => Paginated(
+      items: [
+        for (final (i, id) in eventIds.indexed)
+          TicketModel.fromJson(ticketJson('t$i', eventId: id)),
+      ],
+      page: 1,
+      totalPages: 3,
+      total: 45,
+    );
+
+    test('the event id is sent as a hint and checked by the app', () async {
+      when(
+        () => tickets.fetchMyTickets(page: 1, eventId: 'e2'),
+      ).thenAnswer((_) async => pageWith(['e2']));
+
+      final result = await repository.findMyTicketForEvent('e2');
+
+      expect((result as Ok<Ticket?>).value?.eventId, 'e2');
+    });
+
+    test('a server that IGNORES the filter: the right ticket is picked', () {
+      when(
+        () => tickets.fetchMyTickets(page: 1, eventId: 'e2'),
+      ).thenAnswer((_) async => pageWith(['e1', 'e2', 'e3']));
+
+      expect(
+        repository
+            .findMyTicketForEvent('e2')
+            .then((r) => (r as Ok<Ticket?>).value?.id),
+        completion('t1'),
+      );
+    });
+
+    test('a server that ignores the filter and has no match: null, '
+        'never a wrong ticket', () async {
+      when(
+        () => tickets.fetchMyTickets(page: 1, eventId: 'e9'),
+      ).thenAnswer((_) async => pageWith(['e1', 'e2']));
+
+      final result = await repository.findMyTicketForEvent('e9');
+
+      expect((result as Ok<Ticket?>).value, isNull);
+    });
+  });
 }

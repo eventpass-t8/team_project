@@ -195,6 +195,13 @@ void main() {
       'Contract test night',
     );
 
+    // "Already registered": found by the app whatever the server does with
+    // the eventId hint (today it ignores it); the checked id decides.
+    final found =
+        (await firstTickets.findMyTicketForEvent(created.id) as Ok<Ticket?>)
+            .value;
+    expect(found?.id, mine.id);
+
     // QR code (Member 4's endpoint): only for the confirmed ticket.
     final qr = (await firstTickets.getTicketQr(mine.id) as Ok<TicketQr>).value;
     expect(qr.token.split('.'), hasLength(3), reason: 'a signed JWT');

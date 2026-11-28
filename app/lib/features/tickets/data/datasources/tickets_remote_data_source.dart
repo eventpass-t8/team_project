@@ -19,10 +19,16 @@ class TicketsRemoteDataSource {
     return TicketModel.fromJson(response.data!['data'] as Map<String, dynamic>);
   }
 
-  Future<Paginated<TicketModel>> fetchMyTickets({required int page}) async {
+  /// [eventId] is only a HINT: the API does not filter on it yet (its
+  /// query schema drops unknown parameters), so callers must check
+  /// `ticket.eventId` themselves.
+  Future<Paginated<TicketModel>> fetchMyTickets({
+    required int page,
+    String? eventId,
+  }) async {
     final response = await _dio.get<Map<String, dynamic>>(
       '/tickets/me',
-      queryParameters: {'page': page, 'limit': pageSize},
+      queryParameters: {'page': page, 'limit': pageSize, 'eventId': ?eventId},
     );
     final body = response.data!;
     final meta = body['meta'] as Map<String, dynamic>;

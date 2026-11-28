@@ -134,7 +134,9 @@ GoRouter createRouter(AuthBloc authBloc) {
               BlocProvider(
                 create: (_) => sl<EventDetailCubit>()..load(eventId),
               ),
-              BlocProvider(create: (_) => sl<RegistrationCubit>()),
+              BlocProvider(
+                create: (_) => sl<RegistrationCubit>()..checkExisting(eventId),
+              ),
             ],
             child: EventDetailPage(eventId: eventId),
           );

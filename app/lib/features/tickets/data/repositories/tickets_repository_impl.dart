@@ -64,6 +64,16 @@ class TicketsRepositoryImpl implements TicketsRepository {
   }
 
   @override
+  Future<Result<Ticket?>> findMyTicketForEvent(String eventId) {
+    return guard<Ticket?>(() async {
+      final result = await _tickets.fetchMyTickets(page: 1, eventId: eventId);
+      // Checked HERE: a server that ignores the filter returns all my
+      // tickets, so the event id of each ticket is what decides.
+      return result.items.where((t) => t.eventId == eventId).firstOrNull;
+    });
+  }
+
+  @override
   Future<CachedTickets?> getCachedMyTickets() async {
     final userId = _currentUserId();
     if (userId == null) return null;

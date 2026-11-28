@@ -143,9 +143,10 @@ void configureDependencies() {
   sl.registerLazySingleton(() => RegisterForEvent(sl()));
   sl.registerLazySingleton(() => GetMyTickets(sl()));
   sl.registerLazySingleton(() => GetCachedMyTickets(sl()));
+  sl.registerLazySingleton(() => FindMyTicketForEvent(sl()));
   sl.registerLazySingleton(() => CancelTicket(sl()));
   sl.registerLazySingleton(() => GetTicketQr(sl()));
-  sl.registerFactory(() => RegistrationCubit(sl()));
+  sl.registerFactory(() => RegistrationCubit(sl(), sl()));
   sl.registerFactory(() => TicketQrCubit(sl()));
   sl.registerFactory(
     () => MyTicketsBloc(

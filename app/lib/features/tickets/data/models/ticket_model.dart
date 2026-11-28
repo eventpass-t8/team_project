@@ -18,10 +18,14 @@ class TicketModel extends Ticket {
   });
 
   factory TicketModel.fromJson(Map<String, dynamic> json) {
-    final event = json['event'];
+    final eventId = json['eventId'] as String;
+    // Member 2 may embed the event (requested). It is used only if it is a
+    // COMPLETE event (same shape as `toEventDto`) of THIS ticket; otherwise
+    // it is ignored and the repository loads the event by its id.
+    final event = CampusEventModel.tryFromJson(json['event']);
     return TicketModel(
       id: json['id'] as String,
-      eventId: json['eventId'] as String,
+      eventId: eventId,
       clubId: json['clubId'] as String,
       status: json['status'] as String,
       waitlistPosition: json['waitlistPosition'] as int?,
@@ -29,11 +33,7 @@ class TicketModel extends Ticket {
       confirmedAt: _date(json['confirmedAt']),
       cancelledAt: _date(json['cancelledAt']),
       checkedInAt: _date(json['checkedInAt']),
-      // Today the API sends only `eventId`. If Member 2 adds the event to the
-      // ticket DTO (requested), it is read here and no extra call is needed.
-      event: event is Map<String, dynamic>
-          ? CampusEventModel.fromJson(event)
-          : null,
+      event: event?.id == eventId ? event : null,
     );
   }
 

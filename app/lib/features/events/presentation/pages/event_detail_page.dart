@@ -9,6 +9,7 @@ import '../../../tickets/presentation/cubit/registration_cubit.dart';
 import '../../domain/entities/campus_event.dart';
 import '../cubit/event_detail_cubit.dart';
 import '../widgets/event_card.dart';
+import '../widgets/event_extra_info.dart';
 
 /// Everything about one event, the "Register" button, the door scanner for
 /// organizers and staff of its club, and the organizer actions (edit,
@@ -98,6 +99,9 @@ class _Loaded extends StatelessWidget {
                   subtitle: Text('Registration is closed.'),
                 ),
               ),
+            // Optional parts (proposed to Member 2): hidden while absent.
+            EventPoster(event: event),
+            EventCategoryChip(event: event),
             Text(event.title, style: theme.textTheme.headlineSmall),
             if (state.club != null) ...[
               const SizedBox(height: 4),
@@ -129,6 +133,7 @@ class _Loaded extends StatelessWidget {
               label: 'Places',
               value: _placesText(event),
             ),
+            EventExtraInfo(event: event),
             const Divider(height: 32),
             Text('About', style: theme.textTheme.titleMedium),
             const SizedBox(height: 8),
