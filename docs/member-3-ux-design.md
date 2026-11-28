@@ -17,9 +17,10 @@ at a time:
 | QR code on the ticket (Member 4's `/tickets/:ticketId/qr`) | #9 | merged |
 | Dashboard screen + end-to-end contract test | #10 | merged |
 | Scanner opened from the event (organizer, staff) + My tickets offline | #11 | merged |
-| Expected data: tolerant `ticket.event`, "already registered", optional event fields | #12 | in review |
-| Event details: places refreshed after registering, "This event is over", opens offline from a list | #13 | in review |
-| YorPass design: themes, icons, splash, Home "This week", ticket, Profile tab | next | in review |
+| Expected data: tolerant `ticket.event`, "already registered", optional event fields | #12 | merged |
+| Event details: places refreshed after registering, "This event is over", opens offline from a list | #13 | merged |
+| YorPass design: themes, icons, splash, Home "This week", ticket, Profile tab | #14 | merged |
+| Final touches: photos by Skvazer and Floby, no emoji | this one | in review |
 
 ## 1. User journeys
 
@@ -170,7 +171,7 @@ theme button on Home).
 | Background | `core/theme/app_background.dart` | two static glows; drawn under every page by the page transition |
 | Icons | `core/widgets/app_icon.dart`, `assets/icons/` | official Phosphor SVG (MIT); regular at rest, filled + gradient for the active tab |
 | Motion | `core/widgets/motion.dart`, `core/theme/app_spacing.dart` | 150 to 300 ms; cards grow on hover and sink on press, lists appear in a cascade, the event picture flies to the details (Hero), "This week" auto-advances; all of it off when the phone asks to remove animations |
-| Pictures | `assets/images/events/`, `docs/credits.md` | `posterUrl` when the API sends it, otherwise a local photo of a concert in Burkina Faso chosen from the event id (stable), otherwise the gradient |
+| Pictures | `assets/images/events/`, `docs/credits.md` | `posterUrl` when the API sends it, otherwise a local concert photo (Floby, and photos by Skvazer used with his permission) chosen from the event id (stable), otherwise the gradient |
 | Ticket | `tickets/presentation/pages/ticket_qr_page.dart` | paper ticket (two notches, dashed line), holder name, status in words; the QR stays black on white with its quiet zone in BOTH themes |
 | Splash | `features/splash/` | brand gradient, logo, random sentence every 1.5 s (French phone: French), at least 2.5 s or a tap, then leaves once the session is known |
 

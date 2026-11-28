@@ -12,8 +12,6 @@ abstract final class EventPictures {
     'assets/images/events/event_4.jpg',
     'assets/images/events/event_5.jpg',
     'assets/images/events/event_6.jpg',
-    'assets/images/events/event_7.jpg',
-    'assets/images/events/event_8.jpg',
   ];
 
   /// Always the SAME picture for the same event: the sum of the character
