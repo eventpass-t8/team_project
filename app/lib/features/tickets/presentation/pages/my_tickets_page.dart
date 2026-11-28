@@ -155,20 +155,32 @@ class _TicketCard extends StatelessWidget {
               ],
               if (ticket.canCancel || pending) ...[
                 const SizedBox(height: 8),
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: TextButton.icon(
-                    icon: pending
-                        ? const SizedBox.square(
-                            dimension: 16,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Icon(Icons.cancel_outlined),
-                    label: Text(pending ? 'Cancelling…' : 'Cancel'),
-                    onPressed: pending
-                        ? null
-                        : () => _confirmCancel(context, ticket),
-                  ),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: [
+                    if (ticket.isConfirmed && !ticket.isCheckedIn && !pending)
+                      FilledButton.tonalIcon(
+                        icon: const Icon(Icons.qr_code_2),
+                        label: const Text('Show QR code'),
+                        onPressed: () => context.push(
+                          AppRoutes.ticketQr(ticket.id),
+                          extra: ticket,
+                        ),
+                      ),
+                    const SizedBox(width: 8),
+                    TextButton.icon(
+                      icon: pending
+                          ? const SizedBox.square(
+                              dimension: 16,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.cancel_outlined),
+                      label: Text(pending ? 'Cancelling…' : 'Cancel'),
+                      onPressed: pending
+                          ? null
+                          : () => _confirmCancel(context, ticket),
+                    ),
+                  ],
                 ),
               ],
             ],

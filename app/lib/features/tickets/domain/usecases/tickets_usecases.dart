@@ -1,6 +1,7 @@
 import '../../../../core/pagination/paginated.dart';
 import '../../../../core/result/result.dart';
 import '../entities/ticket.dart';
+import '../entities/ticket_qr.dart';
 import '../repositories/tickets_repository.dart';
 
 class RegisterForEvent {
@@ -27,4 +28,13 @@ class CancelTicket {
 
   Future<Result<void>> call(String ticketId) =>
       _repository.cancelTicket(ticketId);
+}
+
+class GetTicketQr {
+  const GetTicketQr(this._repository);
+
+  final TicketsRepository _repository;
+
+  Future<Result<TicketQr>> call(String ticketId) =>
+      _repository.getTicketQr(ticketId);
 }

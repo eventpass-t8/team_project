@@ -1,6 +1,7 @@
 import '../../../../core/pagination/paginated.dart';
 import '../../../../core/result/result.dart';
 import '../entities/ticket.dart';
+import '../entities/ticket_qr.dart';
 
 abstract interface class TicketsRepository {
   /// Registers the signed-in user. The server decides: `confirmed` if a
@@ -13,4 +14,8 @@ abstract interface class TicketsRepository {
 
   /// Cancels my ticket; a confirmed place goes to the first waitlisted.
   Future<Result<void>> cancelTicket(String ticketId);
+
+  /// The QR code of my confirmed ticket. Without network, the last code
+  /// received for this ticket is returned (marked as a saved copy).
+  Future<Result<TicketQr>> getTicketQr(String ticketId);
 }

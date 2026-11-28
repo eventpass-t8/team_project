@@ -28,12 +28,14 @@ import '../../features/events/domain/usecases/events_usecases.dart';
 import '../../features/events/presentation/bloc/events_bloc.dart';
 import '../../features/events/presentation/cubit/event_detail_cubit.dart';
 import '../../features/events/presentation/cubit/event_form_cubit.dart';
+import '../../features/tickets/data/datasources/ticket_qr_local_data_source.dart';
 import '../../features/tickets/data/datasources/tickets_remote_data_source.dart';
 import '../../features/tickets/data/repositories/tickets_repository_impl.dart';
 import '../../features/tickets/domain/repositories/tickets_repository.dart';
 import '../../features/tickets/domain/usecases/tickets_usecases.dart';
 import '../../features/tickets/presentation/bloc/my_tickets_bloc.dart';
 import '../../features/tickets/presentation/cubit/registration_cubit.dart';
+import '../../features/tickets/presentation/cubit/ticket_qr_cubit.dart';
 import '../config/app_config.dart';
 import '../network/dio_client.dart';
 import '../storage/token_storage.dart';
@@ -113,13 +115,18 @@ void configureDependencies() {
 
   // ---- Tickets: registration and "my tickets" (Member 3 screens) ----
   sl.registerLazySingleton(() => TicketsRemoteDataSource(sl()));
+  sl.registerLazySingleton(
+    () => TicketQrLocalDataSource(const FlutterSecureStorage()),
+  );
   sl.registerLazySingleton<TicketsRepository>(
-    () => TicketsRepositoryImpl(tickets: sl(), events: sl()),
+    () => TicketsRepositoryImpl(tickets: sl(), events: sl(), qrCache: sl()),
   );
   sl.registerLazySingleton(() => RegisterForEvent(sl()));
   sl.registerLazySingleton(() => GetMyTickets(sl()));
   sl.registerLazySingleton(() => CancelTicket(sl()));
+  sl.registerLazySingleton(() => GetTicketQr(sl()));
   sl.registerFactory(() => RegistrationCubit(sl()));
+  sl.registerFactory(() => TicketQrCubit(sl()));
   sl.registerFactory(
     () => MyTicketsBloc(getMyTickets: sl(), cancelTicket: sl()),
   );

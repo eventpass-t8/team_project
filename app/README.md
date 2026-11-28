@@ -73,7 +73,8 @@ lib/
                      network, optional club filter), EventDetailCubit,
                      EventFormCubit (422 under fields), list / details / form pages
     tickets/                registration and "My tickets" (Member 3 screens)
-      presentation/  RegistrationCubit, MyTicketsBloc (optimistic cancel + rollback)
+      presentation/  RegistrationCubit, MyTicketsBloc (optimistic cancel + rollback),
+                     TicketQrCubit (QR code, saved copy in secure storage offline)
     clubs/                  my clubs and my role in a club (read only)
     check_in/               QR check-in + offline outbox (Member 4)
       domain/   PendingCheckIn (UUID v4 idempotency key), CheckInResult,
