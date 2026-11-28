@@ -56,7 +56,7 @@ lib/
     di/injection.dart       the single composition root (get_it)
     router/app_router.dart  go_router + authRedirect (route guard); map of all routes
     router/routes.dart      every path (features import this, not the router)
-    router/home_shell.dart  bottom navigation bar: Events, My clubs
+    router/home_shell.dart  bottom navigation bar: Events, My tickets, My clubs
     app_bloc_observer.dart  logs bloc transitions (types only)
     pagination/paginated.dart  one page of a list + hasMore (every list feature)
     bloc/event_transformers.dart  debounceRestartable for search boxes (F8)
@@ -72,6 +72,8 @@ lib/
       presentation/  EventsBloc (debounced search, droppable paging, cache then
                      network, optional club filter), EventDetailCubit,
                      EventFormCubit (422 under fields), list / details / form pages
+    tickets/                registration and "My tickets" (Member 3 screens)
+      presentation/  RegistrationCubit, MyTicketsBloc (optimistic cancel + rollback)
     clubs/                  my clubs and my role in a club (read only)
     check_in/               QR check-in + offline outbox (Member 4)
       domain/   PendingCheckIn (UUID v4 idempotency key), CheckInResult,

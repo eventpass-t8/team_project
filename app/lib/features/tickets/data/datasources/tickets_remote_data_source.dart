@@ -1,0 +1,44 @@
+import 'package:dio/dio.dart';
+
+import '../../../../core/pagination/paginated.dart';
+import '../models/ticket_model.dart';
+
+/// Talks to the tickets endpoints (Member 2's module).
+class TicketsRemoteDataSource {
+  const TicketsRemoteDataSource(this._dio);
+
+  static const pageSize = 20;
+
+  final Dio _dio;
+
+  /// 201 new ticket, 200 already registered: both carry the ticket.
+  Future<TicketModel> register(String eventId) async {
+    final response = await _dio.post<Map<String, dynamic>>(
+      '/events/$eventId/registrations',
+    );
+    return TicketModel.fromJson(response.data!['data'] as Map<String, dynamic>);
+  }
+
+  Future<Paginated<TicketModel>> fetchMyTickets({required int page}) async {
+    final response = await _dio.get<Map<String, dynamic>>(
+      '/tickets/me',
+      queryParameters: {'page': page, 'limit': pageSize},
+    );
+    final body = response.data!;
+    final meta = body['meta'] as Map<String, dynamic>;
+    return Paginated(
+      items: [
+        for (final item in body['data'] as List<dynamic>)
+          TicketModel.fromJson(item as Map<String, dynamic>),
+      ],
+      page: meta['page'] as int,
+      totalPages: meta['totalPages'] as int,
+      total: meta['total'] as int,
+    );
+  }
+
+  /// 204 No Content.
+  Future<void> cancel(String ticketId) async {
+    await _dio.delete<void>('/tickets/$ticketId');
+  }
+}

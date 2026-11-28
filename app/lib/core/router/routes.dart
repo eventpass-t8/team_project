@@ -5,9 +5,10 @@ abstract final class AppRoutes {
   static const login = '/login';
   static const register = '/register';
 
-  // The tabs of the signed-in area (bottom navigation bar).
+  // The three tabs of the signed-in area (bottom navigation bar).
   /// The events list (signed-in home).
   static const home = '/home';
+  static const tickets = '/tickets';
   static const clubs = '/clubs';
 
   // Pages opened on top of the tabs.

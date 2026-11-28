@@ -4,12 +4,14 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/router/routes.dart';
 import '../../../../core/widgets/state_views.dart';
+import '../../../tickets/domain/entities/ticket.dart';
+import '../../../tickets/presentation/cubit/registration_cubit.dart';
 import '../../domain/entities/campus_event.dart';
 import '../cubit/event_detail_cubit.dart';
 import '../widgets/event_card.dart';
 
-/// Everything about one event, and the organizer actions (edit, cancel) for
-/// organizers of its club.
+/// Everything about one event, the "Register" button, and the organizer
+/// actions (edit, cancel) for organizers of its club.
 class EventDetailPage extends StatelessWidget {
   const EventDetailPage({super.key, required this.eventId});
 
@@ -124,6 +126,7 @@ class _Loaded extends StatelessWidget {
               style: theme.textTheme.bodyLarge,
             ),
             const SizedBox(height: 24),
+            if (!event.isCancelled) _RegisterSection(event: event),
             if (state.canManage && !event.isCancelled) ...[
               const SizedBox(height: 32),
               OutlinedButton.icon(
@@ -164,6 +167,78 @@ class _Loaded extends StatelessWidget {
       return 'Full (${event.capacity}) · new registrations join the waiting list';
     }
     return '${event.seatsLeft} of ${event.capacity} left';
+  }
+}
+
+/// "Register" and the answer of the server (confirmed or waiting list).
+class _RegisterSection extends StatelessWidget {
+  const _RegisterSection({required this.event});
+
+  final CampusEvent event;
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocConsumer<RegistrationCubit, RegistrationState>(
+      listener: (context, state) {
+        if (state is RegistrationFailed) _snack(context, state.failure.message);
+      },
+      builder: (context, state) {
+        if (state is RegistrationDone) {
+          return _TicketResult(ticket: state.ticket);
+        }
+        final submitting = state is RegistrationSubmitting;
+        return FilledButton.icon(
+          style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+          icon: submitting
+              ? const SizedBox.square(
+                  dimension: 20,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : const Icon(Icons.how_to_reg),
+          label: Text(event.isFull ? 'Join the waiting list' : 'Register'),
+          onPressed: submitting
+              ? null
+              : () => context.read<RegistrationCubit>().register(event.id),
+        );
+      },
+    );
+  }
+}
+
+class _TicketResult extends StatelessWidget {
+  const _TicketResult({required this.ticket});
+
+  final Ticket ticket;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final (icon, title, subtitle, color) = ticket.isConfirmed
+        ? (
+            Icons.check_circle,
+            'You are registered',
+            'Your ticket is in "My tickets".',
+            colors.primaryContainer,
+          )
+        : (
+            Icons.hourglass_top,
+            'You are on the waiting list',
+            'Position ${ticket.waitlistPosition ?? '-'}. You get a place '
+                'automatically when one is freed.',
+            colors.tertiaryContainer,
+          );
+    return Card(
+      color: color,
+      child: ListTile(
+        leading: Icon(icon),
+        title: Text(title),
+        subtitle: Text(subtitle),
+        trailing: TextButton(
+          onPressed: () => context.go(AppRoutes.tickets),
+          child: const Text('My tickets'),
+        ),
+      ),
+    );
   }
 }
 
