@@ -66,12 +66,12 @@ lib/
       domain/   entities (User with role), repository contract, use cases
       data/     UserModel, AuthRemoteDataSource (Dio), AuthRepositoryImpl
       presentation/  AuthBloc (events, states), login and register pages
-    events/                 signed-in home: browse, search, filter (Member 3)
-      domain/   CampusEvent, EventsRepository contract, GetEvents / GetCachedEvents
-      data/     CampusEventModel, remote (GET /events) + local (device cache) sources
-      presentation/  EventsBloc (debounced search, droppable next page,
-                     cache then network, optional club filter), events list
-                     page, event card
+    events/                 browse, search, filter, details, create/edit/cancel (Member 3)
+      domain/   CampusEvent, EventDraft, EventsRepository, use cases
+      data/     CampusEventModel, remote (/events) + local (device cache) sources
+      presentation/  EventsBloc (debounced search, droppable paging, cache then
+                     network, optional club filter), EventDetailCubit,
+                     EventFormCubit (422 under fields), list / details / form pages
     clubs/                  my clubs and my role in a club (read only)
     check_in/               QR check-in + offline outbox (Member 4)
       domain/   PendingCheckIn (UUID v4 idempotency key), CheckInResult,

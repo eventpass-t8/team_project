@@ -26,6 +26,8 @@ import '../../features/events/data/repositories/events_repository_impl.dart';
 import '../../features/events/domain/repositories/events_repository.dart';
 import '../../features/events/domain/usecases/events_usecases.dart';
 import '../../features/events/presentation/bloc/events_bloc.dart';
+import '../../features/events/presentation/cubit/event_detail_cubit.dart';
+import '../../features/events/presentation/cubit/event_form_cubit.dart';
 import '../config/app_config.dart';
 import '../network/dio_client.dart';
 import '../storage/token_storage.dart';
@@ -77,12 +79,22 @@ void configureDependencies() {
   );
   sl.registerLazySingleton(() => GetEvents(sl()));
   sl.registerLazySingleton(() => GetCachedEvents(sl()));
+  sl.registerLazySingleton(() => GetEvent(sl()));
+  sl.registerLazySingleton(() => CreateEvent(sl()));
+  sl.registerLazySingleton(() => UpdateEvent(sl()));
+  sl.registerLazySingleton(() => CancelEvent(sl()));
   // Factories: a new bloc/cubit each time a screen opens (page-scoped).
   // param1 = optional club id: sl<EventsBloc>() for all events,
   // sl<EventsBloc>(param1: clubId) for the events of one club.
   sl.registerFactoryParam<EventsBloc, String?, void>(
     (clubId, _) =>
         EventsBloc(getEvents: sl(), getCachedEvents: sl(), clubId: clubId),
+  );
+  sl.registerFactory(
+    () => EventDetailCubit(getEvent: sl(), getClub: sl(), cancelEvent: sl()),
+  );
+  sl.registerFactory(
+    () => EventFormCubit(getEvent: sl(), createEvent: sl(), updateEvent: sl()),
   );
 
   // ---- Clubs (read only; the clubs API is Member 1's) ----

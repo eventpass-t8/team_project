@@ -11,7 +11,10 @@ abstract final class AppRoutes {
   static const clubs = '/clubs';
 
   // Pages opened on top of the tabs.
+  static String event(String eventId) => '/events/$eventId';
+  static String editEvent(String eventId) => '/events/$eventId/edit';
   static String club(String clubId) => '/clubs/$clubId';
+  static String newEvent(String clubId) => '/clubs/$clubId/new-event';
 
   /// Member 4: QR scanner and offline check-in outbox.
   static const checkIn = '/check-in';

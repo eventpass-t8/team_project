@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../../../core/router/routes.dart';
 import '../../../../core/widgets/state_views.dart';
 import '../bloc/events_bloc.dart';
 import 'event_card.dart';
@@ -132,8 +134,16 @@ class _EventsList extends StatelessWidget {
                       onRetry: () => bloc.add(const EventsNextPageRequested()),
                     );
                   }
-                  // Tapping opens the event details (next pull request).
-                  return EventCard(event: state.events[index]);
+                  final event = state.events[index];
+                  return EventCard(
+                    event: event,
+                    onTap: () async {
+                      // Back from the details (registration, edit, cancel):
+                      // reload so the places left are up to date.
+                      await context.push<void>(AppRoutes.event(event.id));
+                      if (!bloc.isClosed) bloc.add(const EventsRefreshed());
+                    },
+                  );
                 },
               ),
             ),
