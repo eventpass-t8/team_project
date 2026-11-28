@@ -1,8 +1,9 @@
 # Screenshots
 
-Captured from the live web build (https://yorpass.netlify.app) in a 390 x 844
-browser window, cropped to remove the hosting badge. No screenshot here is a
-mock-up.
+No screenshot here is a mock-up.
+
+From the live web build (https://yorpass.netlify.app), 390 x 844 browser
+window, cropped to remove the hosting badge:
 
 | File | Screen |
 |------|--------|
@@ -10,15 +11,16 @@ mock-up.
 | `sign-in-light.png` | Sign in, light theme |
 | `sign-in-dark.png` | Sign in, dark theme (phone set to dark mode) |
 
-Still to capture on a real phone (signed in with the demo accounts), named
-as below so the README can show them:
+From the Android release APK on a phone, signed in as the demo student:
 
-| File | Screen | Account |
-|------|--------|---------|
-| `home.png` | Home: greeting, search, "This week" cards | student |
-| `event-details.png` | Event details with the Register button | student |
-| `ticket-qr.png` | Ticket with its QR code | student (after registering) |
-| `my-tickets.png` | Tickets tab | student |
-| `dashboard.png` | Organizer dashboard of an event | organizer |
-| `scanner.png` | Check-in scanner opened from an event | organizer |
-| `profile.png` | Profile tab with the theme choice | any |
+| File | Screen |
+|------|--------|
+| `home-light.jpg`, `home-dark.jpg` | Home: greeting, search, "Upcoming only", "This week" cards |
+| `event-details-dark.jpg` | Event details with the Register button |
+| `tickets-empty-light.jpg`, `tickets-empty-dark.jpg` | Tickets tab, empty state |
+| `clubs-empty-light.jpg`, `clubs-empty-dark.jpg` | My clubs tab, empty state |
+| `profile-light.jpg`, `profile-dark.jpg` | Profile with the theme choice |
+| `ticket-qr.jpg` | Ticket with its signed QR code (after registering to "Jazz night") |
+
+Optional, same naming: `dashboard.jpg` and `scanner.jpg` (organizer account,
+from an event page).

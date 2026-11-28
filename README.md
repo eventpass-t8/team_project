@@ -23,6 +23,7 @@
 
 <p align="center">
   <a href="https://yorpass.netlify.app"><strong>Open the web app</strong></a> ·
+  <a href="https://drive.google.com/file/d/13O3NKBTj72mxP2HwQIQSoniZ7wYROw0Y/view?usp=sharing"><strong>Download the Android APK</strong></a> ·
   <a href="docs/architecture.md">Architecture</a> ·
   <a href="docs/api-conventions.md">API reference</a> ·
   <a href="docs/team-contributions.md">Team</a> ·
@@ -321,7 +322,8 @@ log names it) or MongoDB is not a replica set: run `npm run db:up`. *Port
 |-|---------|
 | Web app | https://yorpass.netlify.app |
 | API health | https://yorpass-api.onrender.com/health |
-| Android APK | [Releases](https://github.com/eventpass-t8/team_project/releases) (to be published with v1.0.0) |
+| Android APK | [Download from Google Drive](https://drive.google.com/file/d/13O3NKBTj72mxP2HwQIQSoniZ7wYROw0Y/view?usp=sharing) (release build against the online API; it will also be attached to the v1.0.0 GitHub release) |
+| Project board | https://github.com/orgs/eventpass-t8/projects/2 |
 
 Demo accounts (password `demo-password-1`): `student@eventpass.test`
 (student) and `organizer@eventpass.test` (organizer of the Music Club, 25
@@ -375,15 +377,16 @@ build an APK or test on a device.
 ## Screenshots
 
 <p align="center">
-  <img src="docs/screenshots/splash.png" alt="Splash screen" width="240">
-  <img src="docs/screenshots/sign-in-light.png" alt="Sign in, light theme" width="240">
-  <img src="docs/screenshots/sign-in-dark.png" alt="Sign in, dark theme" width="240">
+  <img src="docs/screenshots/home-light.jpg" alt="Home, light theme" width="200">
+  <img src="docs/screenshots/event-details-dark.jpg" alt="Event details" width="200">
+  <img src="docs/screenshots/ticket-qr.jpg" alt="Ticket with its QR code" width="200">
 </p>
-<p align="center"><em>Splash screen, sign in (light theme), sign in (dark theme), captured from the live web app.</em></p>
-
-Screens behind sign-in (Home, details, ticket, dashboard, scanner) still have
-to be captured on a phone: list and file names in
-[docs/screenshots/README.md](docs/screenshots/README.md).
+<p align="center">
+  <img src="docs/screenshots/home-dark.jpg" alt="Home, dark theme" width="200">
+  <img src="docs/screenshots/tickets-empty-light.jpg" alt="Tickets, empty state" width="200">
+  <img src="docs/screenshots/profile-light.jpg" alt="Profile and theme choice" width="200">
+</p>
+<p align="center"><em>The Android app on a phone (release APK, demo student account): Home in light and dark themes, event details, ticket with its signed QR code, Tickets empty state, profile with the theme choice.</em></p>
 
 ## Known limitations
 
@@ -416,6 +419,9 @@ to be captured on a phone: list and file names in
 | [development-database.md](docs/development-database.md) | Docker MongoDB on Windows and Linux |
 | [traceability.md](docs/traceability.md) | Course requirements and where they are met |
 | [credits.md](docs/credits.md) | Photos, icons and font licences |
+| [design.pdf](docs/design.pdf) | Design document: product, data model, API, screens, plan |
+| [report.pdf](docs/report.pdf) | Final technical report |
+| [slides.pdf](docs/slides.pdf) | Defence slides |
 
 ## License and credits
 
