@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>YorPass - Design document</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<section class="cover">
+  <img src="../../app/assets/brand/logo_rose.png" alt="YorPass logo">
+  <h1>YorPass</h1>
+  <div class="sub">Design document · Project T8 "EventPass" · Advanced Mobile Development</div>
+  <table>
+    <tr><th>Team</th><td>Member 1 TaniaW777 · Member 2 jonathan-onjd · Member 3 christelle-dehoumon · Member 4 Dgkhl</td></tr>
+    <tr><th>Repository</th><td>github.com/eventpass-t8/team_project</td></tr>
+    <tr><th>Live demo</th><td>yorpass.netlify.app (web) · yorpass-api.onrender.com (API)</td></tr>
+    <tr><th>Version</th><td>Consolidated design, November 2026 (reflects the code on <code>develop</code>)</td></tr>
+  </table>
+</section>
+
+<h2>1. Product</h2>
+<p><strong>Problem.</strong> Campus clubs organise concerts, talks and parties, but events are announced in scattered chats, registrations end up in shared spreadsheets, popular events are overbooked while others stay half empty, and at the door someone ticks names on paper or trusts a screenshot, often where the network is weakest.</p>
+<p><strong>Solution.</strong> YorPass brings the whole path into one Flutter app backed by one API: clubs publish events with a capacity, students register and get a ticket or a waiting-list position, a confirmed ticket shows a server-signed QR code (also offline), door staff scan it once, even without network, and organizers follow registrations and attendance on a dashboard.</p>
+
+<h3>Actors</h3>
+<table>
+  <tr><th>Actor</th><th>Where the role comes from</th><th>Capabilities</th></tr>
+  <tr><td>Student (attendee)</td><td>any signed-in user</td><td>browse, search, register or join the waiting list, show a QR ticket, cancel</td></tr>
+  <tr><td>Organizer</td><td>club membership <code>organizer</code></td><td>create, edit and cancel the club's events, dashboard, scan, manage members</td></tr>
+  <tr><td>Door staff</td><td>club membership <code>staff</code></td><td>scan tickets, online or offline</td></tr>
+  <tr><td>Admin</td><td>global role <code>admin</code></td><td>create and archive clubs, name organizers; no automatic access to club events or check-ins</td></tr>
+</table>
+
+<h3>User stories</h3>
+<table>
+  <tr><th>#</th><th>Story</th><th>Priority</th><th>Status</th></tr>
+  <tr><td>1</td><td>As a student, I want to sign up and stay signed in securely, so that I do not retype my password every time.</td><td>Must</td><td>Done</td></tr>
+  <tr><td>2</td><td>As a student, I want to browse and search events, so that I find something to attend.</td><td>Must</td><td>Done</td></tr>
+  <tr><td>3</td><td>As a student, I want to register to an event, so that I get a place or a waiting-list position.</td><td>Must</td><td>Done</td></tr>
+  <tr><td>4</td><td>As a student, I want a QR ticket, so that I can enter the event.</td><td>Must</td><td>Done</td></tr>
+  <tr><td>5</td><td>As a student, I want to cancel my registration, so that my place goes to the next person waiting.</td><td>Must</td><td>Done</td></tr>
+  <tr><td>6</td><td>As an organizer, I want to create, edit and cancel my club's events, so that students see accurate information.</td><td>Must</td><td>Done</td></tr>
+  <tr><td>7</td><td>As door staff, I want to scan tickets, so that only valid tickets enter, and only once.</td><td>Must</td><td>Done</td></tr>
+  <tr><td>8</td><td>As door staff, I want to scan without network and synchronise later, so that the entrance never stops.</td><td>Must</td><td>Done</td></tr>
+  <tr><td>9</td><td>As an organizer, I want a dashboard of registrations and attendance, so that I can follow my event.</td><td>Must</td><td>Done</td></tr>
+  <tr><td>10</td><td>As an admin, I want to create clubs and name their organizers, so that only real clubs publish events.</td><td>Must</td><td>Done</td></tr>
+  <tr><td>11</td><td>As a student, I want to see this week's events at a glance, so that I decide quickly.</td><td>Should</td><td>Done</td></tr>
+  <tr><td>12</td><td>As a student, I want the events list and my tickets to stay readable offline, so that a bad network does not block me.</td><td>Should</td><td>Done (app already open)</td></tr>
+  <tr><td>13</td><td>As a student, I want to know that I am already registered, so that I do not register twice.</td><td>Should</td><td>Done</td></tr>
+  <tr><td>14</td><td>As an organizer, I want to add door staff to my club, so that they can scan.</td><td>Should</td><td>Done (API)</td></tr>
+  <tr><td>15</td><td>As a student, I want a light and a dark theme, so that the app is comfortable day and night.</td><td>Could</td><td>Done</td></tr>
+  <tr><td>16</td><td>As an organizer, I want a poster, guests and a dress code on my event, so that it is more attractive.</td><td>Could</td><td>App ready, API pending</td></tr>
+  <tr><td>17</td><td>As a student, I want the app in French or English, so that I read it in my language.</td><td>Could</td><td>Planned</td></tr>
+</table>
+
+<h2>2. Data model</h2>
+<div class="mermaid">
+erDiagram
+  USER ||--o{ REFRESH_TOKEN : "sessions"
+  USER ||--o{ MEMBERSHIP : "member of"
+  CLUB ||--o{ MEMBERSHIP : "has"
+  CLUB ||--o{ EVENT : "organises"
+  EVENT ||--o{ TICKET : "registrations"
+  USER ||--o{ TICKET : "attendee"
+  TICKET ||--o| CHECK_IN : "checked in once"
+  USER ||--o{ CHECK_IN : "staff"
+</div>
+<table>
+  <tr><th>Collection</th><th>Main fields</th><th>Indexes</th></tr>
+  <tr><td>users</td><td>name, email, passwordHash (Argon2id, never selected), role user/admin</td><td>email unique</td></tr>
+  <tr><td>refreshtokens</td><td>user, tokenHash (SHA-256), family, usedAt, expiresAt</td><td>tokenHash unique, family, expiresAt TTL</td></tr>
+  <tr><td>clubs</td><td>name, description, contactEmail, status active/archived, createdBy</td><td>name unique (case-insensitive collation), {status, name}</td></tr>
+  <tr><td>memberships</td><td>club, user, role organizer/staff, addedBy</td><td>{club, user} unique, {club, role}, {user, club}</td></tr>
+  <tr><td>events</td><td>club, title, description, location, startsAt, endsAt, capacity (null = unlimited), confirmedCount, waitlistCounter, status published/cancelled</td><td>{status, startsAt}, {club, startsAt}</td></tr>
+  <tr><td>tickets</td><td>event, club, attendee, status confirmed/waitlisted/cancelled, waitlistSeq, confirmedAt, promotedAt, cancelledAt, checkedInAt</td><td>{event, attendee} unique, {event, status, waitlistSeq}, {attendee, createdAt}</td></tr>
+  <tr><td>checkins</td><td>ticket, event, club, staff, idempotencyKey, source online/offline, scannedAt, checkedInAt</td><td>ticket unique, idempotencyKey unique, {event, checkedInAt}</td></tr>
+</table>
+<h3>Embed versus reference</h3>
+<table>
+  <tr><th>Decision</th><th>Reason</th></tr>
+  <tr><td>Tickets reference the event, club and attendee</td><td>A ticket changes on its own (cancel, promotion, check-in) and is queried per attendee and per event; embedding it in events would grow unbounded documents and block concurrent updates.</td></tr>
+  <tr><td>Memberships are their own collection</td><td>One user can belong to several clubs with a different role in each; the unique {club, user} index enforces one role per club.</td></tr>
+  <tr><td>Counters (confirmedCount, waitlistCounter) live on the event</td><td>A capacity check becomes one conditional update inside a transaction: places are never oversold, even under concurrent registrations.</td></tr>
+  <tr><td>Check-ins reference the ticket, with a unique index</td><td>The database itself guarantees one check-in per ticket and one application per idempotency key, including for offline scans replayed later.</td></tr>
+  <tr><td>One ticket per (event, attendee), reused after a cancellation</td><td>No duplicate tickets; registering again returns the existing ticket.</td></tr>
+</table>
+
+<h2>3. API</h2>
+<p>All routes are under <code>/api/v1</code>, require a Bearer access token except register, login, refresh and logout, answer <code>{ data }</code> (lists add <code>meta</code>) and fail with <code>{ error: { code, message, details } }</code>. Inputs are parsed with Zod; invalid input answers <code>422</code> with the field errors.</p>
+<table>
+  <tr><th>Method</th><th>Path</th><th>Who</th><th>Success</th><th>Main errors</th></tr>
+  <tr><td>POST</td><td>/auth/register, /auth/login</td><td>anyone (rate limited)</td><td>201 / 200 user + tokens</td><td>401, 409, 422, 429</td></tr>
+  <tr><td>POST</td><td>/auth/refresh, /auth/logout</td><td>refresh token holder</td><td>200 new tokens / 204</td><td>401, 422</td></tr>
+  <tr><td>GET</td><td>/auth/me</td><td>signed in</td><td>200 user</td><td>401</td></tr>
+  <tr><td>GET</td><td>/clubs?mine&amp;q&amp;status</td><td>signed in</td><td>200 list</td><td>401, 403, 422</td></tr>
+  <tr><td>POST</td><td>/clubs</td><td>admin</td><td>201 club</td><td>403, 409, 422</td></tr>
+  <tr><td>GET/PATCH/DELETE</td><td>/clubs/:clubId</td><td>signed in / organizer, admin / admin (archive)</td><td>200 / 200 / 204</td><td>403, 404, 409</td></tr>
+  <tr><td>GET/POST/PATCH/DELETE</td><td>/clubs/:clubId/members[/:userId]</td><td>organizer, admin (a member may leave)</td><td>200, 201, 204</td><td>403, 404, 409 (last organizer)</td></tr>
+  <tr><td>GET</td><td>/events?page&amp;q&amp;clubId&amp;from</td><td>signed in</td><td>200 list (published, by date)</td><td>401, 422</td></tr>
+  <tr><td>POST</td><td>/events</td><td>organizer of the club</td><td>201 event</td><td>403, 404, 409, 422</td></tr>
+  <tr><td>GET/PATCH/DELETE</td><td>/events/:eventId</td><td>signed in / organizer / organizer</td><td>200 / 200 / 204 (soft cancel)</td><td>403, 404, 409</td></tr>
+  <tr><td>POST</td><td>/events/:eventId/registrations</td><td>signed in</td><td>201 ticket (confirmed or waitlisted), 200 if already registered</td><td>404, 409 EVENT_CLOSED</td></tr>
+  <tr><td>GET</td><td>/tickets/me?status&amp;eventId</td><td>attendee</td><td>200 my tickets</td><td>401, 422</td></tr>
+  <tr><td>GET/DELETE</td><td>/tickets/:ticketId</td><td>attendee; organizer (and staff for GET)</td><td>200 / 204 (promotes the next)</td><td>403, 404, 409 TICKET_ALREADY_USED</td></tr>
+  <tr><td>GET</td><td>/tickets/:ticketId/qr</td><td>attendee, confirmed ticket</td><td>200 { qrToken }</td><td>404, 409 TICKET_NOT_CONFIRMED</td></tr>
+  <tr><td>POST/GET</td><td>/events/:eventId/check-ins</td><td>organizer or staff</td><td>201 accepted, 200 duplicate / 200 list</td><td>403, 404, 409, 422 INVALID_QR / WRONG_EVENT</td></tr>
+  <tr><td>POST</td><td>/check-ins/sync</td><td>staff (checked per item)</td><td>200 per-item results</td><td>401, 422 (1 to 100 items)</td></tr>
+  <tr><td>GET</td><td>/events/:eventId/check-in-bundle</td><td>organizer or staff</td><td>200 public key + ticket states</td><td>403, 404</td></tr>
+  <tr><td>GET</td><td>/events/:eventId/dashboard</td><td>organizer of the club</td><td>200 figures</td><td>403, 404, 422</td></tr>
+</table>
+<p><strong>Authorization rules.</strong> Identity always comes from the verified token, never from the body. Club-scoped actions call <code>assertClubRole(actor, clubId, roles)</code> in the service, inside the write transaction when the role could change at the same time. The admin has no implicit bypass on events, dashboards or check-ins. The API answers <code>404</code> when the caller may not know an object exists and <code>403</code> when it is visible but the action is not allowed. Full matrix: <code>docs/authorization.md</code> and <code>docs/api-conventions.md</code>.</p>
+
+<h2>4. App</h2>
+<h3>Navigation map</h3>
+<div class="mermaid">
+flowchart TB
+  S[Splash] -->|signed out| L[Sign in] <--> R[Register]
+  S -->|signed in| H
+  L -->|signed in| H
+  subgraph Shell["Floating bar: 4 tabs"]
+    H[Home] --- T[Tickets] --- C[Clubs] --- P[Profile]
+  end
+  H --> D[Event details]
+  T --> D
+  T --> Q[Ticket QR]
+  C --> CL[Club page] --> NE[New event form]
+  D -->|organizer| E[Edit form]
+  D -->|organizer| DB[Dashboard]
+  D -->|organizer or staff| SC[Scanner]
+</div>
+<p>One pure function, <code>authRedirect(state, location, splashFinished)</code>, decides every redirect and is unit-tested. Organizer and staff actions are shown from the club role returned by the API; the server checks again on every request.</p>
+
+<h3 style="break-before:page">Wireframes</h3>
+<p>The first wireframes (paper and ASCII, in <code>docs/member-3-ux-design.md</code>) led to the screens below, captured from the Android APK on a phone.</p>
+<div class="shots phone">
+  <figure><img src="../screenshots/home-dark.jpg" alt="Home dark"><figcaption>Home (dark)</figcaption></figure>
+  <figure><img src="../screenshots/home-light.jpg" alt="Home light"><figcaption>Home (light)</figcaption></figure>
+  <figure><img src="../screenshots/ticket-qr.jpg" alt="Ticket with QR code"><figcaption>Ticket with QR</figcaption></figure>
+  <figure><img src="../screenshots/event-details-dark.jpg" alt="Event details"><figcaption>Event details</figcaption></figure>
+  <figure><img src="../screenshots/tickets-empty-light.jpg" alt="Tickets empty"><figcaption>Tickets, empty state</figcaption></figure>
+  <figure><img src="../screenshots/profile-dark.jpg" alt="Profile dark"><figcaption>Profile (dark)</figcaption></figure>
+</div>
+<pre>
+┌ Home ───────────────────┐ ┌ Event details ────────┐ ┌ Ticket ────────────────┐
+│ YorPass       ◐  (A)    │ │ [ big picture       ] │ │ [ picture           ]  │
+│ Hi, Ada                 │ │ Jazz night            │ │ Jazz night             │
+│ [Search events      ]   │ │ (o) Starts Dec 1 18h  │ │ Location   Name        │
+│ This week    < cards >  │ │ (o) Where  Main hall  │ │ Date       Time        │
+│ ● ○ ○                   │ │ (o) Places 3 left     │ │ Status: Confirmed      │
+│ All events              │ │ About ...             │ │ ( - - - - - - - - - )  │
+│ [ picture card ]        │ │                       │ │      ▓▓ QR ▓▓          │
+├─────────────────────────┤ ├───────────────────────┤ │  black on white        │
+│ Home Tickets Clubs Prof │ │ [   Register        ] │ └────────────────────────┘
+└─────────────────────────┘ └───────────────────────┘
+</pre>
+
+<h3>Features and their blocs</h3>
+<table>
+  <tr><th>Feature</th><th>Bloc / Cubit</th><th>Technique</th></tr>
+  <tr><td>Events list (Home, club page)</td><td>EventsBloc</td><td>debounce + restartable search, droppable paging, cache then network, stale answers ignored</td></tr>
+  <tr><td>Event details</td><td>EventDetailCubit</td><td>initial event from the list, refresh without spinner, "event over" with an injected clock</td></tr>
+  <tr><td>Event form</td><td>EventFormCubit</td><td>client validation, 422 field errors under the fields</td></tr>
+  <tr><td>Registration</td><td>RegistrationCubit</td><td>double tap ignored, existing ticket detected</td></tr>
+  <tr><td>Tickets</td><td>MyTicketsBloc</td><td>optimistic cancellation with rollback, offline copy per user</td></tr>
+  <tr><td>Ticket QR</td><td>TicketQrCubit</td><td>network first, saved copy in secure storage offline</td></tr>
+  <tr><td>Clubs</td><td>MyClubsCubit, ClubCubit</td><td>role shown in words</td></tr>
+  <tr><td>Dashboard</td><td>DashboardCubit</td><td>keeps the last figures if a refresh fails</td></tr>
+  <tr><td>Check-in (Member 4)</td><td>CheckInBloc</td><td>droppable capture, restartable sync, durable outbox</td></tr>
+  <tr><td>Auth, theme, splash</td><td>AuthBloc, ThemeCubit, SplashCubit</td><td>droppable login, saved theme, deterministic splash messages</td></tr>
+</table>
+
+<h2>5. Architecture</h2>
+<h3>Whole system</h3>
+<div class="mermaid">
+flowchart TB
+  APK["Android app (Flutter)"] -- "HTTPS /api/v1, Bearer token" --> API
+  WEB["Web app (Flutter, Netlify)"] -- "HTTPS, CORS origin" --> API
+  subgraph API["REST API · Render"]
+    direction LR
+    A[auth] --- CL[clubs] --- EV[events]
+    TK[tickets] --- CI[checkins + QR] --- DS[dashboard]
+  end
+  API -- "Mongoose, transactions" --> DB[("MongoDB replica set (Atlas)")]
+</div>
+<h3>Layers of one app feature (tickets)</h3>
+<div class="mermaid">
+flowchart TB
+  UI["MyTicketsPage"] -- events --> B["MyTicketsBloc"]
+  B -- calls --> UC["GetMyTickets, CancelTicket (use cases)"]
+  UC --> R["TicketsRepository (contract, domain: pure Dart)"]
+  RI["TicketsRepositoryImpl: guard() maps DioException to Failure"] -. implements .-> R
+  RI --> RD["TicketsRemoteDataSource (Dio)"]
+  RI --> LD["TicketsLocalDataSource (secure storage)"]
+  RD --> API[("API /tickets")]
+</div>
+
+<h2>6. Plan</h2>
+<table>
+  <tr><th>Member</th><th>Responsibility</th></tr>
+  <tr><td>Member 1 (team lead)</td><td>API foundation, authentication, users, clubs and memberships, Flutter foundation and auth screens, integration, CI set-up</td></tr>
+  <tr><td>Member 2 (API lead)</td><td>Events, registration, capacity, waiting list and tickets in the API</td></tr>
+  <tr><td>Member 3 (app lead, UX)</td><td>Product and UX, Flutter screens for events, tickets, QR display and dashboard, dashboard API</td></tr>
+  <tr><td>Member 4 (quality lead)</td><td>Signed QR codes, check-in, offline synchronisation, CI checks and release</td></tr>
+</table>
+<p><strong>Issue board:</strong> <a href="https://github.com/orgs/eventpass-t8/projects/2">github.com/orgs/eventpass-t8/projects/2</a> (public GitHub Projects board: Todo, In Progress, Done; the 17 merged pull requests in Done and the remaining tasks as issues #18 to #23). Work was also tracked through feature branches and pull requests (#1 to #17), each with green CI and a review before merging into <code>develop</code>.</p>
+<h3>Risks</h3>
+<table>
+  <tr><th>Risk</th><th>Mitigation</th><th>Status</th></tr>
+  <tr><td>Overselling places under concurrent registrations</td><td>Counters on the event updated in a transaction; unique ticket per (event, attendee)</td><td>Covered by tests</td></tr>
+  <tr><td>Forged or reused QR codes</td><td>Ed25519-signed tokens, live ticket re-read, unique check-in per ticket</td><td>Covered by tests</td></tr>
+  <tr><td>No network at the entrance</td><td>Durable outbox, idempotency keys, server decides at synchronisation</td><td>Done</td></tr>
+  <tr><td>Integration between four members</td><td>Written contracts first, CI on every pull request, branch protection, one review</td><td>Done</td></tr>
+  <tr><td>Late deployment</td><td>Deployment guide prepared early; demo environment deployed from <code>develop</code></td><td>Done; release on <code>main</code> pending</td></tr>
+  <tr><td>Free hosting sleeps</td><td>Wake the API before the demo; recorded demo video as a backup</td><td>Accepted</td></tr>
+  <tr><td>Unstable local test database on one machine</td><td>CI on GitHub as the reference</td><td>Accepted</td></tr>
+</table>
+
+</body>
+</html>

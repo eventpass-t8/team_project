@@ -1,0 +1,39 @@
+@font-face { font-family: "Poppins"; src: url("../../app/assets/fonts/poppins/Poppins-Regular.ttf"); font-weight: 400; }
+@font-face { font-family: "Poppins"; src: url("../../app/assets/fonts/poppins/Poppins-Medium.ttf"); font-weight: 500; }
+@font-face { font-family: "Poppins"; src: url("../../app/assets/fonts/poppins/Poppins-SemiBold.ttf"); font-weight: 600; }
+@font-face { font-family: "Poppins"; src: url("../../app/assets/fonts/poppins/Poppins-Bold.ttf"); font-weight: 700; }
+:root { --g1:#D6195C; --g2:#B016B0; --ink:#17131A; --muted:#5F5866; --accent:#C2185B; --accent2:#B016B0; --line:#E6DDE4; --soft:#FBF2F6; }
+@page { size: A4; margin: 16mm 16mm 18mm 16mm; }
+* { box-sizing: border-box; }
+body { font-family: "Poppins","Noto Sans",sans-serif; color: var(--ink); font-size: 10pt; line-height: 1.45; margin: 0; background:#fff; }
+h1 { font-size: 19pt; margin: 0 0 4px; }
+h2 { font-size: 14pt; font-weight: 700; color: var(--accent); margin: 18px 0 6px; padding-bottom: 4px; border-bottom: 3px solid; border-image: linear-gradient(90deg, var(--g1), var(--g2)) 1; break-after: avoid; }
+h3 { font-size: 11pt; margin: 12px 0 4px; break-after: avoid; }
+p { margin: 5px 0; }
+ul, ol { margin: 4px 0; padding-left: 18px; } li { margin: 2px 0; }
+table { width: 100%; border-collapse: collapse; margin: 6px 0 8px; font-size: 8.6pt; break-inside: auto; }
+tr { break-inside: avoid; }
+th, td { border: 1px solid var(--line); padding: 4px 6px; text-align: left; vertical-align: top; }
+th { background: linear-gradient(90deg, #FCE7F0, #F6E4F6); color: var(--ink); font-weight: 600; }
+code { font-family: "Noto Sans Mono","DejaVu Sans Mono",monospace; font-size: 8.4pt; background:#F4EEF2; padding: 0 3px; border-radius: 3px; }
+pre { font-family: "Noto Sans Mono","DejaVu Sans Mono",monospace; font-size: 7.6pt; background:#FAF7F9; border:1px solid var(--line); border-radius:6px; padding:6px 8px; white-space: pre; overflow: hidden; break-inside: avoid; line-height:1.25; }
+.mermaid { text-align: center; margin: 8px 0; break-inside: avoid; }
+.mermaid svg { max-width: 100% !important; height: auto; max-height: 120mm; }
+.cover { height: 262mm; margin: -16mm -16mm 0; padding: 16mm; background: linear-gradient(135deg, var(--g1), var(--g2)); color: #fff; -webkit-print-color-adjust: exact; print-color-adjust: exact; display:flex; flex-direction:column; justify-content:center; align-items:center; text-align:center; break-after: page; }
+.cover img { width: 120px; height: 120px; }
+.cover h1 { font-size: 30pt; margin-top: 12px; }
+.cover .sub { font-size: 13pt; color: #FFE6F1; margin: 6px 0 18px; }
+.cover table { width: 74%; font-size: 9.5pt; background: rgba(255,255,255,0.96); color: var(--ink); border-radius: 10px; overflow: hidden; }
+.cover img { border-radius: 24px; box-shadow: 0 8px 24px rgba(0,0,0,0.25); }
+.note { background: var(--soft); border-left: 4px solid var(--accent); padding: 6px 10px; margin: 8px 0; border-radius: 0 6px 6px 0; break-inside: avoid; }
+.draft { background:#FFF6E5; border-left: 4px solid #E8B54A; padding: 6px 10px; margin: 6px 0; break-inside: avoid; }
+.shots { display:flex; gap: 10px; justify-content:center; margin: 8px 0; break-inside: avoid; }
+.shots figure { margin:0; text-align:center; font-size: 8pt; color: var(--muted); }
+.shots img { width: 150px; border:1px solid var(--line); border-radius: 10px; }
+.shots.phone { gap: 8px; }
+.shots.phone img { width: auto; height: 250px; }
+.page-break { break-before: page; }
+.small { font-size: 8.5pt; color: var(--muted); }
+
+body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+h3 { color: var(--g2); }
