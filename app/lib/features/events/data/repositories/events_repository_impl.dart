@@ -2,6 +2,7 @@ import '../../../../core/network/error_mapper.dart';
 import '../../../../core/pagination/paginated.dart';
 import '../../../../core/result/result.dart';
 import '../../domain/entities/campus_event.dart';
+import '../../domain/entities/event_draft.dart';
 import '../../domain/repositories/events_repository.dart';
 import '../datasources/events_local_data_source.dart';
 import '../datasources/events_remote_data_source.dart';
@@ -52,6 +53,22 @@ class EventsRepositoryImpl implements EventsRepository {
       return null; // corrupt or unreadable cache: behave as if there was none
     }
   }
+
+  @override
+  Future<Result<CampusEvent>> getEvent(String eventId) =>
+      guard<CampusEvent>(() => _remote.fetchEvent(eventId));
+
+  @override
+  Future<Result<CampusEvent>> createEvent(String clubId, EventDraft draft) =>
+      guard<CampusEvent>(() => _remote.createEvent(clubId, draft));
+
+  @override
+  Future<Result<CampusEvent>> updateEvent(String eventId, EventDraft draft) =>
+      guard<CampusEvent>(() => _remote.updateEvent(eventId, draft));
+
+  @override
+  Future<Result<void>> cancelEvent(String eventId) =>
+      guard<void>(() => _remote.cancelEvent(eventId));
 
   /// Best effort: a cache that cannot be written must not turn a successful
   /// network answer into an error.

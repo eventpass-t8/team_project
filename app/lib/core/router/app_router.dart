@@ -14,6 +14,10 @@ import '../../features/clubs/presentation/cubit/my_clubs_cubit.dart';
 import '../../features/clubs/presentation/pages/club_events_page.dart';
 import '../../features/clubs/presentation/pages/my_clubs_page.dart';
 import '../../features/events/presentation/bloc/events_bloc.dart';
+import '../../features/events/presentation/cubit/event_detail_cubit.dart';
+import '../../features/events/presentation/cubit/event_form_cubit.dart';
+import '../../features/events/presentation/pages/event_detail_page.dart';
+import '../../features/events/presentation/pages/event_form_page.dart';
 import '../../features/events/presentation/pages/events_list_page.dart';
 import '../di/injection.dart';
 import 'home_shell.dart';
@@ -42,7 +46,11 @@ String? authRedirect(AuthState state, String location) {
 ///     /home     events list       (EventsBloc)
 ///     /clubs    my clubs          (MyClubsCubit)
 ///   pushed on top of the tabs
+///     /events/:eventId            details            (EventDetailCubit)
+///     /events/:eventId/edit       edit form          (EventFormCubit)
 ///     /clubs/:clubId              club + its events  (ClubCubit, EventsBloc)
+///     /clubs/:clubId/new-event    create form        (EventFormCubit)
+///     /check-in                   QR scanner         (CheckInBloc, Member 4)
 ///
 /// Every bloc/cubit is page-scoped: created by its route, closed with it.
 GoRouter createRouter(AuthBloc authBloc) {
@@ -98,6 +106,28 @@ GoRouter createRouter(AuthBloc authBloc) {
         ),
       ),
       GoRoute(
+        path: '/events/:eventId',
+        builder: (context, state) {
+          final eventId = state.pathParameters['eventId']!;
+          return BlocProvider(
+            create: (_) => sl<EventDetailCubit>()..load(eventId),
+            child: EventDetailPage(eventId: eventId),
+          );
+        },
+        routes: [
+          GoRoute(
+            path: 'edit',
+            builder: (context, state) {
+              final eventId = state.pathParameters['eventId']!;
+              return BlocProvider(
+                create: (_) => sl<EventFormCubit>()..startEdit(eventId),
+                child: EventFormPage(eventId: eventId),
+              );
+            },
+          ),
+        ],
+      ),
+      GoRoute(
         path: '/clubs/:clubId',
         builder: (context, state) {
           final clubId = state.pathParameters['clubId']!;
@@ -112,6 +142,18 @@ GoRouter createRouter(AuthBloc authBloc) {
             child: ClubEventsPage(clubId: clubId),
           );
         },
+        routes: [
+          GoRoute(
+            path: 'new-event',
+            builder: (context, state) {
+              final clubId = state.pathParameters['clubId']!;
+              return BlocProvider(
+                create: (_) => sl<EventFormCubit>()..startCreate(clubId),
+                child: const EventFormPage(),
+              );
+            },
+          ),
+        ],
       ),
     ],
   );
