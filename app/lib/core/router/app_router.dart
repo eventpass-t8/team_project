@@ -15,6 +15,7 @@ import '../../features/clubs/presentation/pages/club_events_page.dart';
 import '../../features/clubs/presentation/pages/my_clubs_page.dart';
 import '../../features/dashboard/presentation/cubit/dashboard_cubit.dart';
 import '../../features/dashboard/presentation/pages/dashboard_page.dart';
+import '../../features/events/domain/entities/campus_event.dart';
 import '../../features/events/presentation/bloc/events_bloc.dart';
 import '../../features/events/presentation/cubit/event_detail_cubit.dart';
 import '../../features/events/presentation/cubit/event_form_cubit.dart';
@@ -132,9 +133,19 @@ GoRouter createRouter(AuthBloc authBloc) {
           return MultiBlocProvider(
             providers: [
               BlocProvider(
-                create: (_) => sl<EventDetailCubit>()..load(eventId),
+                // The event of the list (if any) is shown at once, then
+                // refreshed: the page opens even offline.
+                create: (_) => sl<EventDetailCubit>()
+                  ..load(
+                    eventId,
+                    initial: state.extra is CampusEvent
+                        ? state.extra! as CampusEvent
+                        : null,
+                  ),
               ),
-              BlocProvider(create: (_) => sl<RegistrationCubit>()),
+              BlocProvider(
+                create: (_) => sl<RegistrationCubit>()..checkExisting(eventId),
+              ),
             ],
             child: EventDetailPage(eventId: eventId),
           );

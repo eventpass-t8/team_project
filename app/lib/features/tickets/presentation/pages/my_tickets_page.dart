@@ -160,7 +160,8 @@ class _TicketCard extends StatelessWidget {
     return Card(
       clipBehavior: Clip.antiAlias,
       child: InkWell(
-        onTap: () => context.push(AppRoutes.event(ticket.eventId)),
+        onTap: () =>
+            context.push(AppRoutes.event(ticket.eventId), extra: ticket.event),
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: Column(

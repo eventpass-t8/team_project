@@ -140,7 +140,10 @@ class _EventsList extends StatelessWidget {
                     onTap: () async {
                       // Back from the details (registration, edit, cancel):
                       // reload so the places left are up to date.
-                      await context.push<void>(AppRoutes.event(event.id));
+                      await context.push<void>(
+                        AppRoutes.event(event.id),
+                        extra: event,
+                      );
                       if (!bloc.isClosed) bloc.add(const EventsRefreshed());
                     },
                   );

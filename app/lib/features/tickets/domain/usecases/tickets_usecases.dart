@@ -21,6 +21,15 @@ class GetMyTickets {
       _repository.getMyTickets(page: page);
 }
 
+class FindMyTicketForEvent {
+  const FindMyTicketForEvent(this._repository);
+
+  final TicketsRepository _repository;
+
+  Future<Result<Ticket?>> call(String eventId) =>
+      _repository.findMyTicketForEvent(eventId);
+}
+
 class GetCachedMyTickets {
   const GetCachedMyTickets(this._repository);
 

@@ -9,6 +9,7 @@ import '../../../tickets/presentation/cubit/registration_cubit.dart';
 import '../../domain/entities/campus_event.dart';
 import '../cubit/event_detail_cubit.dart';
 import '../widgets/event_card.dart';
+import '../widgets/event_extra_info.dart';
 
 /// Everything about one event, the "Register" button, the door scanner for
 /// organizers and staff of its club, and the organizer actions (edit,
@@ -85,10 +86,28 @@ class _Loaded extends StatelessWidget {
         ],
       ),
       body: RefreshIndicator(
-        onRefresh: () => cubit.load(event.id),
+        onRefresh: cubit.refresh,
         child: ListView(
           padding: const EdgeInsets.all(20),
           children: [
+            if (state.isRefreshing) ...[
+              const LinearProgressIndicator(),
+              const SizedBox(height: 12),
+            ],
+            if (state.refreshFailure case final failure?)
+              Card(
+                child: ListTile(
+                  leading: const Icon(Icons.cloud_off),
+                  title: const Text('Could not refresh this event'),
+                  subtitle: Text(
+                    '${failure.message} The details shown may be out of date.',
+                  ),
+                  trailing: TextButton(
+                    onPressed: cubit.refresh,
+                    child: const Text('Retry'),
+                  ),
+                ),
+              ),
             if (event.isCancelled)
               Card(
                 color: theme.colorScheme.errorContainer,
@@ -98,6 +117,9 @@ class _Loaded extends StatelessWidget {
                   subtitle: Text('Registration is closed.'),
                 ),
               ),
+            // Optional parts (proposed to Member 2): hidden while absent.
+            EventPoster(event: event),
+            EventCategoryChip(event: event),
             Text(event.title, style: theme.textTheme.headlineSmall),
             if (state.club != null) ...[
               const SizedBox(height: 4),
@@ -129,6 +151,7 @@ class _Loaded extends StatelessWidget {
               label: 'Places',
               value: _placesText(event),
             ),
+            EventExtraInfo(event: event),
             const Divider(height: 32),
             Text('About', style: theme.textTheme.titleMedium),
             const SizedBox(height: 8),
@@ -139,7 +162,16 @@ class _Loaded extends StatelessWidget {
               style: theme.textTheme.bodyLarge,
             ),
             const SizedBox(height: 24),
-            if (!event.isCancelled) _RegisterSection(event: event),
+            if (!event.isCancelled && state.isOver)
+              const Card(
+                child: ListTile(
+                  leading: Icon(Icons.event_available),
+                  title: Text('This event is over'),
+                  subtitle: Text('Registration is closed.'),
+                ),
+              ),
+            if (!event.isCancelled && !state.isOver)
+              _RegisterSection(event: event),
             if (state.canManage && !event.isCancelled) ...[
               const SizedBox(height: 32),
               OutlinedButton.icon(
@@ -193,8 +225,21 @@ class _RegisterSection extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocConsumer<RegistrationCubit, RegistrationState>(
       listener: (context, state) {
-        if (state is RegistrationFailed) _snack(context, state.failure.message);
+        switch (state) {
+          case RegistrationFailed(:final failure):
+            _snack(context, failure.message);
+          case RegistrationDone():
+            // A place was just taken: reload the places left, without a
+            // spinner (the ticket is already on screen).
+            context.read<EventDetailCubit>().refresh();
+          default:
+        }
       },
+      // Only after a registration by the user, not when the page finds an
+      // existing ticket on opening (nothing changed then).
+      listenWhen: (previous, current) =>
+          current is RegistrationFailed ||
+          (previous is RegistrationSubmitting && current is RegistrationDone),
       builder: (context, state) {
         if (state is RegistrationDone) {
           return _TicketResult(ticket: state.ticket);

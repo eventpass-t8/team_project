@@ -16,7 +16,9 @@ at a time:
 | Registration and My tickets (optimistic cancel) | #8 | merged |
 | QR code on the ticket (Member 4's `/tickets/:ticketId/qr`) | #9 | merged |
 | Dashboard screen + end-to-end contract test | #10 | merged |
-| Scanner opened from the event (organizer, staff) + My tickets offline | this one | in review |
+| Scanner opened from the event (organizer, staff) + My tickets offline | #11 | merged |
+| Expected data: tolerant `ticket.event`, "already registered", optional event fields | #12 | in review |
+| Event details: places refreshed after registering, "This event is over", opens offline from a list | next | in review |
 
 ## 1. User journeys
 
@@ -152,9 +154,88 @@ core           shared Dio (Bearer + queued refresh), Result/Failure, get_it root
 
 ## 7. Requests to other members
 
-| To | Request | Why | Status |
-|----|---------|-----|--------|
-| Member 2 | Add an event summary (`title`, `startsAt`, `location`) to the ticket DTO | *My tickets* loads one event per distinct ticket today (max 20 calls per page) | the app already reads `ticket.event` if present |
-| Member 2 | Filter `GET /tickets/me?eventId=` | event details could show "already registered" before tapping | registering again is idempotent (200), so it works meanwhile |
-| Member 4 | `GET /tickets/:ticketId/qr` | QR code on the ticket screen | done (#6), shown in the app since #9 |
-| Team | Optional event fields: guest artists, dress code, poster image | asked by users; poster = *File and image upload* advanced feature (+2 bonus) | to decide; the description field holds them meanwhile |
+Field names below are **proposed, to confirm with the owner of the API**
+(Member 2 for events and tickets). The app is ready for each of them already:
+it reads the field when it is present and hides it (or falls back) when it is
+missing, `null` or wrongly typed, so nothing changes on screen until the API
+sends it. Nothing is invented: a missing field is never replaced by a fake
+value.
+
+| To | Request | Why | What the app does meanwhile | Status |
+|----|---------|-----|------------------------------|--------|
+| Member 2 | Embed the **complete event** in each ticket of `GET /tickets/me` (`ticket.event`, same shape as `toEventDto`) | *My tickets* loads one event per distinct ticket today (max 20 calls per page) | loads each event by `eventId`; an embedded event that is incomplete (e.g. a summary) or of another id is **ignored**, never a crash | proposed, to confirm |
+| Member 2 | Filter `GET /tickets/me?eventId=` | event details show "You are registered" before tapping | the app already sends `eventId` as a hint but **checks `ticket.eventId` itself** (today the query schema drops the parameter, so all my tickets come back); nothing found = the Register button stays, never "not registered" | proposed, to confirm |
+| Member 2 | Optional event fields `posterUrl`, `guests`, `dressCode`, `category` (below) | richer event page; poster = *File and image upload* advanced feature (+2 bonus) if uploaded by the app | read-only: each one hidden while absent; kept in the offline copy | proposed, to confirm (team decision) |
+| Member 4 | `GET /tickets/:ticketId/qr` | QR code on the ticket screen | — | done (#6), shown in the app since #9 |
+| Member 1 | Offline start: when a token is stored and `GET /auth/me` fails with a **network** error, stay signed in with the last known user instead of `Unauthenticated` | today an app started without network goes to the login page, so the saved events, *My tickets* and QR codes (F9) are only usable if the app was already open | nothing (auth is Member 1's code) | proposed, to confirm |
+
+The details for Member 2, in French, with the API files to change and the
+tests: [contrat-pour-jonathan.md](contrat-pour-jonathan.md).
+
+### Expected JSON (proposed names)
+
+Ticket of `GET /tickets/me` with the event embedded (optional):
+
+```json
+{
+  "id": "6b0ad6640251b85dba96e944",
+  "eventId": "6b08b33637791ad100efa67d",
+  "clubId": "6b08b33637791ad100efa679",
+  "status": "confirmed",
+  "waitlistPosition": null,
+  "createdAt": "2026-11-28T13:25:56.473Z",
+  "confirmedAt": "2026-11-28T13:25:56.467Z",
+  "cancelledAt": null,
+  "checkedInAt": null,
+  "event": {
+    "id": "6b08b33637791ad100efa67d",
+    "clubId": "6b08b33637791ad100efa679",
+    "title": "Jazz night",
+    "description": "Live band",
+    "location": "Main hall",
+    "startsAt": "2026-12-01T18:00:00.000Z",
+    "endsAt": "2026-12-01T22:00:00.000Z",
+    "capacity": 40,
+    "confirmedCount": 38,
+    "seatsLeft": 2,
+    "status": "published",
+    "createdAt": "2026-11-20T10:00:00.000Z"
+  }
+}
+```
+
+Event (`toEventDto`) with the optional fields:
+
+| Field | Type | Example | When absent, `null`, blank or wrong type |
+|-------|------|---------|-------------------------------------------|
+| `posterUrl` | string (http or https URL) | `"https://cdn.example.com/jazz.jpg"` | no image; any other scheme (`file:`, `data:`, `javascript:`) is refused |
+| `guests` | array of strings | `["DJ Kora", "The Strings"]` | no "Guests" row; blank or non-string items are dropped |
+| `dressCode` | string | `"All white"` | no "Dress code" row |
+| `category` | string | `"Concert"` | no category chip |
+
+Read by `CampusEventModel.fromJson` / `tryFromJson`
+(`app/lib/features/events/data/models/campus_event_model.dart`) and
+`TicketModel.fromJson` (`app/lib/features/tickets/data/models/ticket_model.dart`);
+tests: `campus_event_model_test.dart`, `ticket_model_test.dart`,
+`tickets_repository_impl_test.dart`, `registration_cubit_test.dart`,
+`event_extra_info_test.dart`.
+
+## 8. What is still missing for `docs/design.pdf`
+
+The project book asks for a 6 to 10 page PDF (`docs/design.pdf`, Milestone 1).
+This document already covers part 4 (wireframes, navigation map, features and
+blocs) and the app half of part 5 (layers of one feature). Still to write, with
+the team:
+
+1. **Product**: the problem, the actors, and 10 to 20 user stories
+   ("As a ... I want ... so that ..."), prioritised must / should / could
+   (section 1 above gives the journeys to start from).
+2. **Data model**: collections, fields, relationships, embed-versus-reference
+   decisions with a reason, indexes (`docs/tickets-contract.md` has the
+   tickets part).
+3. **API**: endpoint table and authorization rules (`docs/api-conventions.md`
+   and `docs/authorization.md` hold them; they only need to be copied in).
+4. **Architecture**: one diagram of the whole system (app, API, MongoDB,
+   hosting).
+5. **Plan**: who does what, issue board link, risks.
+6. Screenshots: `docs/screenshots/` does not exist yet.

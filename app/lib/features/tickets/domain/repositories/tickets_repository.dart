@@ -20,6 +20,12 @@ abstract interface class TicketsRepository {
   /// `null`. Never fails: a missing copy is not an error.
   Future<CachedTickets?> getCachedMyTickets();
 
+  /// My ticket for [eventId] if it is among the tickets the server returned,
+  /// otherwise `null`. `null` does NOT prove that I am not registered (only
+  /// one page is read): the caller keeps the "Register" button, which is
+  /// safe because registering twice returns the existing ticket.
+  Future<Result<Ticket?>> findMyTicketForEvent(String eventId);
+
   /// Cancels my ticket; a confirmed place goes to the first waitlisted.
   Future<Result<void>> cancelTicket(String ticketId);
 

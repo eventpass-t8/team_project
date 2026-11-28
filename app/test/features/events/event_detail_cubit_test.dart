@@ -36,10 +36,14 @@ void main() {
   );
   const notFound = ServerFailure('Event not found');
 
-  EventDetailCubit build() => EventDetailCubit(
+  // Fixed clock: the test event (1 Dec 2026, 18:00-20:00 UTC) is upcoming.
+  final beforeTheEvent = DateTime.utc(2026, 11, 28, 12);
+
+  EventDetailCubit build({DateTime? now}) => EventDetailCubit(
     getEvent: GetEvent(events),
     getClub: GetClub(clubs),
     cancelEvent: CancelEvent(events),
+    now: () => now ?? beforeTheEvent,
   );
 
   setUp(() {
@@ -174,5 +178,136 @@ void main() {
       expect(loadedWith(null).canScan, isFalse);
       expect(EventDetailLoaded(event: event, club: null).canScan, isFalse);
     });
+  });
+
+  group('event over (registration closed by the server)', () {
+    blocTest<EventDetailCubit, EventDetailState>(
+      'after its end: isOver',
+      setUp: () {
+        when(() => events.getEvent('e1')).thenAnswer((_) async => Ok(event));
+        when(
+          () => clubs.getClub('club-1'),
+        ).thenAnswer((_) async => const Ok(visitorClub));
+      },
+      build: () => build(now: DateTime.utc(2026, 12, 1, 20, 1)),
+      act: (cubit) => cubit.load('e1'),
+      skip: 1,
+      expect: () => [
+        EventDetailLoaded(event: event, club: visitorClub, isOver: true),
+      ],
+    );
+
+    blocTest<EventDetailCubit, EventDetailState>(
+      'while it is running: not over yet',
+      setUp: () {
+        when(() => events.getEvent('e1')).thenAnswer((_) async => Ok(event));
+        when(
+          () => clubs.getClub('club-1'),
+        ).thenAnswer((_) async => const Ok(visitorClub));
+      },
+      build: () => build(now: DateTime.utc(2026, 12, 1, 19)),
+      act: (cubit) => cubit.load('e1'),
+      skip: 1,
+      expect: () => [EventDetailLoaded(event: event, club: visitorClub)],
+    );
+  });
+
+  group('opened from a list: shown at once, then refreshed', () {
+    final fresh = testEvent('e1', seatsLeft: 2);
+
+    blocTest<EventDetailCubit, EventDetailState>(
+      'online: the list event at once (no spinner), then the fresh one',
+      setUp: () {
+        when(() => events.getEvent('e1')).thenAnswer((_) async => Ok(fresh));
+        when(
+          () => clubs.getClub('club-1'),
+        ).thenAnswer((_) async => const Ok(organizerClub));
+      },
+      build: build,
+      act: (cubit) => cubit.load('e1', initial: event),
+      expect: () => [
+        EventDetailLoaded(event: event, club: null, isRefreshing: true),
+        EventDetailLoaded(event: fresh, club: organizerClub),
+      ],
+    );
+
+    blocTest<EventDetailCubit, EventDetailState>(
+      'offline: the list event STAYS, with the reason (no error page)',
+      setUp: () => when(
+        () => events.getEvent('e1'),
+      ).thenAnswer((_) async => const Err(NetworkFailure())),
+      build: build,
+      act: (cubit) => cubit.load('e1', initial: event),
+      expect: () => [
+        EventDetailLoaded(event: event, club: null, isRefreshing: true),
+        EventDetailLoaded(
+          event: event,
+          club: null,
+          refreshFailure: const NetworkFailure(),
+        ),
+      ],
+    );
+
+    blocTest<EventDetailCubit, EventDetailState>(
+      'an event of another id is not used as the initial one',
+      setUp: () => when(
+        () => events.getEvent('e1'),
+      ).thenAnswer((_) async => const Err(notFound)),
+      build: build,
+      act: (cubit) => cubit.load('e1', initial: testEvent('other')),
+      expect: () => [
+        const EventDetailLoading(),
+        const EventDetailFailure(notFound),
+      ],
+    );
+  });
+
+  group('refresh (after a registration): no spinner', () {
+    final loaded = EventDetailLoaded(event: event, club: organizerClub);
+    final fewerPlaces = testEvent('e1', seatsLeft: 9);
+
+    blocTest<EventDetailCubit, EventDetailState>(
+      'the places left are updated, the club is kept',
+      setUp: () => when(
+        () => events.getEvent('e1'),
+      ).thenAnswer((_) async => Ok(fewerPlaces)),
+      build: build,
+      seed: () => loaded,
+      act: (cubit) => cubit.refresh(),
+      expect: () => [
+        EventDetailLoaded(
+          event: event,
+          club: organizerClub,
+          isRefreshing: true,
+        ),
+        EventDetailLoaded(event: fewerPlaces, club: organizerClub),
+      ],
+      verify: (_) => verifyNever(() => clubs.getClub(any())),
+    );
+
+    blocTest<EventDetailCubit, EventDetailState>(
+      'a failed refresh keeps the event, with the reason',
+      setUp: () => when(
+        () => events.getEvent('e1'),
+      ).thenAnswer((_) async => const Err(NetworkFailure())),
+      build: build,
+      seed: () => loaded,
+      act: (cubit) => cubit.refresh(),
+      skip: 1,
+      expect: () => [
+        EventDetailLoaded(
+          event: event,
+          club: organizerClub,
+          refreshFailure: const NetworkFailure(),
+        ),
+      ],
+    );
+
+    blocTest<EventDetailCubit, EventDetailState>(
+      'nothing loaded yet: refresh does nothing',
+      build: build,
+      act: (cubit) => cubit.refresh(),
+      expect: () => <EventDetailState>[],
+    );
   });
 }
