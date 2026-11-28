@@ -2,19 +2,20 @@
 
 Input for `docs/design.pdf` (Milestone 1), sections **1. Product** (journeys),
 **4. App** (wireframes, navigation map, features and their blocs) and
-**5. Architecture** (layers of one feature). It describes the target design of
-`app/lib/features/{events,tickets,clubs,dashboard}`; the screens are merged
-one pull request at a time:
+**5. Architecture** (layers of one feature). It describes
+`app/lib/features/{events,tickets,clubs,dashboard}`, merged one pull request
+at a time:
 
 | Part | Pull request | Status |
 |------|--------------|--------|
 | Events list: search, filter, paging, offline cache | #2 | merged |
 | Dashboard endpoint (`GET /events/:eventId/dashboard`) | #3 | merged |
-| Bottom navigation, My clubs, club page | #4 | in review |
-| Event details, create / edit / cancel (organizer) | next | planned |
-| Registration and My tickets (optimistic cancel) | next | planned |
-| Dashboard screen | next | planned |
-| QR code on the ticket | after Member 4's `/tickets/:ticketId/qr` | blocked |
+| Bottom navigation, My clubs, club page | #4 | merged |
+| App design (this document) | #5 | merged |
+| Event details, create / edit / cancel (organizer) | #7 | merged |
+| Registration and My tickets (optimistic cancel) | #8 | merged |
+| QR code on the ticket (Member 4's `/tickets/:ticketId/qr`) | #9 | merged |
+| Dashboard screen + end-to-end contract test | this one | in review |
 
 ## 1. User journeys
 
@@ -43,8 +44,11 @@ be an attendee everywhere and an organizer of one club.
   └────┬────────────────────────┬───────────────────────────┬──────────────┘
        │ tap event              │ tap ticket                │ tap club
        ▼                        ▼                           ▼
-  /events/:eventId  ◄───────────┘                     /clubs/:clubId
-  details + Register                                  club + its events
+  /events/:eventId  ◄───────────┤                     /clubs/:clubId
+  details + Register            │ Show QR code        club + its events
+       │                        ▼                          │
+       │              /tickets/:ticketId/qr                │
+       │              (QR shown at the door)               │
        │ organizer of the club                             │ organizer
        ├──► /events/:eventId/edit       (form)             └──► /clubs/:clubId/new-event (form)
        └──► /events/:eventId/dashboard  (figures)
@@ -102,6 +106,7 @@ views: `core/widgets/state_views.dart`.
 | Event details | `EventDetailCubit` | `load(id)`, `cancelEvent()` | Loading / Loaded(event, club, isCancelling, actionFailure) / Failure | role from `myRole` decides the organizer actions |
 | Registration | `RegistrationCubit` | `register(eventId)` | Idle / Submitting / Done(ticket) / Failed | double tap ignored while submitting |
 | My tickets | `MyTicketsBloc` | Started, Refreshed, NextPageRequested, CancelRequested | one class + status, tickets, `pendingCancelIds`, `cancelFailure` | **optimistic update with rollback** (F8), droppable paging |
+| Ticket QR | `TicketQrCubit` | `load(ticketId)` | Loading / Loaded(qr) / Failure (`isNotConfirmed`) | network first, **saved copy in secure storage** when offline |
 | Event form | `EventFormCubit` | `startCreate`, `startEdit`, `submit(draft)` | Loading / LoadFailure / Ready(initial, isSubmitting, failure) / Saved | client validation + **422 field errors under the fields** (F10) |
 | Dashboard | `DashboardCubit` | `load(eventId)` | Loading / Loaded(dashboard, refreshFailure) / Failure | figures computed by one MongoDB aggregation (API) |
 
@@ -135,7 +140,10 @@ core           shared Dio (Bearer + queued refresh), Result/Failure, get_it root
   person on the waiting list").
 - Errors say what happened and offer **Retry**; a failed refresh keeps the
   data on screen (snackbar) instead of replacing it with an error.
-- Offline: the last events list stays readable, with the time it was saved.
+- Offline: the last events list stays readable, with the time it was saved;
+  the QR code of a ticket stays available at the door (saved copy, labelled).
+- The QR code is always black on white with a quiet zone (readable by the
+  scanner in dark mode) and has a screen-reader label.
 
 ## 7. Requests to other members
 
@@ -143,5 +151,5 @@ core           shared Dio (Bearer + queued refresh), Result/Failure, get_it root
 |----|---------|-----|--------|
 | Member 2 | Add an event summary (`title`, `startsAt`, `location`) to the ticket DTO | *My tickets* loads one event per distinct ticket today (max 20 calls per page) | the app already reads `ticket.event` if present |
 | Member 2 | Filter `GET /tickets/me?eventId=` | event details could show "already registered" before tapping | registering again is idempotent (200), so it works meanwhile |
-| Member 4 | `GET /tickets/:ticketId/qr` | QR code on the ticket screen | waiting |
+| Member 4 | `GET /tickets/:ticketId/qr` | QR code on the ticket screen | done (#6), shown in the app since #9 |
 | Team | Optional event fields: guest artists, dress code, poster image | asked by users; poster = *File and image upload* advanced feature (+2 bonus) | to decide; the description field holds them meanwhile |

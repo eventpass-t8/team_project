@@ -76,6 +76,7 @@ lib/
       presentation/  RegistrationCubit, MyTicketsBloc (optimistic cancel + rollback),
                      TicketQrCubit (QR code, saved copy in secure storage offline)
     clubs/                  my clubs and my role in a club (read only)
+    dashboard/              organizer figures of an event (GET /events/:id/dashboard)
     check_in/               QR check-in + offline outbox (Member 4)
       domain/   PendingCheckIn (UUID v4 idempotency key), CheckInResult,
                 CheckInRepository contract, one use case per action
