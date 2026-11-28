@@ -6,6 +6,7 @@ import 'core/app_bloc_observer.dart';
 import 'core/config/app_config.dart';
 import 'core/di/injection.dart';
 import 'features/auth/presentation/bloc/auth_bloc.dart';
+import 'features/settings/presentation/cubit/theme_cubit.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -19,9 +20,14 @@ void main() {
   Bloc.observer = const AppBlocObserver();
 
   runApp(
-    // AuthBloc sits above the whole app: every page can read it.
-    BlocProvider<AuthBloc>(
-      create: (_) => sl<AuthBloc>()..add(const AuthStarted()),
+    // AuthBloc and ThemeCubit sit above the whole app: every page reads them.
+    MultiBlocProvider(
+      providers: [
+        BlocProvider<AuthBloc>(
+          create: (_) => sl<AuthBloc>()..add(const AuthStarted()),
+        ),
+        BlocProvider<ThemeCubit>(create: (_) => sl<ThemeCubit>()..load()),
+      ],
       child: const EventPassApp(),
     ),
   );

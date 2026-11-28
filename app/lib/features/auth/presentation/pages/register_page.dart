@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/brand/app_brand.dart';
 import '../../../../core/error/failure.dart';
 import '../bloc/auth_bloc.dart';
 
@@ -43,7 +44,7 @@ class _RegisterPageState extends State<RegisterPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Create an EventPass account')),
+      appBar: AppBar(title: const Text('Create a ${AppBrand.name} account')),
       body: BlocConsumer<AuthBloc, AuthState>(
         listenWhen: (previous, current) =>
             current is Unauthenticated && current.failure != null,

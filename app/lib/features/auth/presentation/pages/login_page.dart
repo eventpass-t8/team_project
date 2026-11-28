@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/brand/app_brand.dart';
 import '../bloc/auth_bloc.dart';
 
 /// Lab appendix A (starter widget). The page never calls the API: it only
@@ -35,7 +36,7 @@ class _LoginPageState extends State<LoginPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Sign in to EventPass')),
+      appBar: AppBar(title: const Text('Sign in to ${AppBrand.name}')),
       // listener: one-off side effects (snackbar). builder: the UI.
       body: BlocConsumer<AuthBloc, AuthState>(
         listenWhen: (previous, current) =>

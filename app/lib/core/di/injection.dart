@@ -33,6 +33,10 @@ import '../../features/events/domain/usecases/events_usecases.dart';
 import '../../features/events/presentation/bloc/events_bloc.dart';
 import '../../features/events/presentation/cubit/event_detail_cubit.dart';
 import '../../features/events/presentation/cubit/event_form_cubit.dart';
+import '../../features/settings/data/repositories/settings_repository_impl.dart';
+import '../../features/settings/domain/repositories/settings_repository.dart';
+import '../../features/settings/domain/usecases/settings_usecases.dart';
+import '../../features/settings/presentation/cubit/theme_cubit.dart';
 import '../../features/tickets/data/datasources/ticket_qr_local_data_source.dart';
 import '../../features/tickets/data/datasources/tickets_local_data_source.dart';
 import '../../features/tickets/data/datasources/tickets_remote_data_source.dart';
@@ -86,6 +90,17 @@ void configureDependencies() {
 
   // ---- Events feature (Member 3) ----
   sl.registerLazySingleton(() => SharedPreferencesAsync());
+
+  // ---- Settings: theme System / Light / Dark (Member 3) ----
+  sl.registerLazySingleton<SettingsRepository>(
+    () => SettingsRepositoryImpl(sl()),
+  );
+  sl.registerLazySingleton(() => GetThemePreference(sl()));
+  sl.registerLazySingleton(() => SaveThemePreference(sl()));
+  // Singleton: one theme for the whole app (global state, like AuthBloc).
+  sl.registerLazySingleton(
+    () => ThemeCubit(getPreference: sl(), savePreference: sl()),
+  );
   sl.registerLazySingleton(() => EventsRemoteDataSource(sl()));
   sl.registerLazySingleton(() => EventsLocalDataSource(sl()));
   sl.registerLazySingleton<EventsRepository>(

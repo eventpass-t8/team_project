@@ -32,3 +32,20 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+
+  # YorPass brand (Christelle's logo files, not redrawn).
+  assets:
+    - assets/brand/
+
+  # Poppins (SIL Open Font License, assets/fonts/poppins/OFL.txt), bundled:
+  # no font download at run time.
+  fonts:
+    - family: Poppins
+      fonts:
+        - asset: assets/fonts/poppins/Poppins-Regular.ttf
+        - asset: assets/fonts/poppins/Poppins-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/poppins/Poppins-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/poppins/Poppins-Bold.ttf
+          weight: 700

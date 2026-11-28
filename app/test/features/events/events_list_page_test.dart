@@ -3,6 +3,8 @@ import 'package:eventpass/core/error/failure.dart';
 import 'package:eventpass/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:eventpass/features/events/presentation/bloc/events_bloc.dart';
 import 'package:eventpass/features/events/presentation/pages/events_list_page.dart';
+import 'package:eventpass/features/settings/domain/entities/theme_preference.dart';
+import 'package:eventpass/features/settings/presentation/cubit/theme_cubit.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -14,6 +16,8 @@ class MockEventsBloc extends MockBloc<EventsEvent, EventsState>
     implements EventsBloc {}
 
 class MockAuthBloc extends MockBloc<AuthEvent, AuthState> implements AuthBloc {}
+
+class MockThemeCubit extends MockCubit<ThemePreference> implements ThemeCubit {}
 
 // Widget tests: the page draws the four states of F7 (and the offline banner
 // of F9) from the bloc state, and turns taps into bloc events.
@@ -29,6 +33,13 @@ void main() {
         home: MultiBlocProvider(
           providers: [
             BlocProvider<AuthBloc>(create: (_) => MockAuthBloc()),
+            BlocProvider<ThemeCubit>(
+              create: (_) {
+                final theme = MockThemeCubit();
+                when(() => theme.state).thenReturn(ThemePreference.system);
+                return theme;
+              },
+            ),
             BlocProvider<EventsBloc>.value(value: bloc),
           ],
           child: const EventsListPage(),

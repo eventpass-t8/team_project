@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../auth/presentation/bloc/auth_bloc.dart';
+import '../../../settings/presentation/widgets/theme_menu_button.dart';
 import '../bloc/events_bloc.dart';
 import '../widgets/events_list_body.dart';
 
@@ -30,6 +31,7 @@ class _EventsListPageState extends State<EventsListPage> {
       appBar: AppBar(
         title: const Text('Events'),
         actions: [
+          const ThemeMenuButton(),
           IconButton(
             tooltip: 'Sign out',
             icon: const Icon(Icons.logout),
