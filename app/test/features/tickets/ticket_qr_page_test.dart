@@ -20,12 +20,20 @@ void main() {
   setUp(() => cubit = MockTicketQrCubit());
 
   Future<void> pump(WidgetTester tester, TicketQrState state) {
+    // A tall phone screen: the whole ticket (details, then QR) is visible.
+    tester.view.physicalSize = const Size(1170, 4200);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
     when(() => cubit.state).thenReturn(state);
     return tester.pumpWidget(
       MaterialApp(
         home: BlocProvider<TicketQrCubit>.value(
           value: cubit,
-          child: TicketQrPage(ticketId: 't1', ticket: testTicket('t1')),
+          child: TicketQrPage(
+            ticketId: 't1',
+            ticket: testTicket('t1'),
+            holderName: 'Amara Ouedraogo',
+          ),
         ),
       ),
     );
@@ -72,5 +80,15 @@ void main() {
     await tester.tap(find.text('Retry'));
 
     verify(() => cubit.load('t1')).called(1);
+  });
+
+  testWidgets('the ticket shows who holds it and its status, in words', (
+    tester,
+  ) async {
+    await pump(tester, const TicketQrLoaded(TicketQr(token: 'jwt-1')));
+
+    expect(find.text('Amara Ouedraogo'), findsOneWidget);
+    expect(find.text('Confirmed'), findsOneWidget);
+    expect(find.text('Location'), findsOneWidget);
   });
 }

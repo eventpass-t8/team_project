@@ -6,6 +6,7 @@ import '../../../../core/widgets/state_views.dart';
 import '../../domain/entities/pending_check_in.dart';
 import '../bloc/check_in_bloc.dart';
 import '../widgets/check_in_status_chip.dart';
+import '../../../../core/widgets/app_icon.dart';
 
 /// Door staff screen: scan a QR (camera) or paste a token (tests / broken
 /// camera), then synchronise the durable outbox. No business logic here:
@@ -165,7 +166,7 @@ class _ManualEntry extends StatelessWidget {
             width: double.infinity,
             child: FilledButton.icon(
               onPressed: submit,
-              icon: const Icon(Icons.qr_code_scanner),
+              icon: const AppIcon(AppIcons.scan),
               label: const Text('Check in'),
             ),
           ),
@@ -204,7 +205,7 @@ class _SyncBar extends StatelessWidget {
                     height: 14,
                     child: CircularProgressIndicator(strokeWidth: 2),
                   )
-                : const Icon(Icons.sync),
+                : const AppIcon(AppIcons.sync),
             label: const Text('Sync'),
           ),
         ],
@@ -234,7 +235,7 @@ class _Outbox extends StatelessWidget {
     }
     if (state.items.isEmpty) {
       return const EmptyView(
-        icon: Icons.qr_code_2,
+        icon: AppIcons.qrCode,
         title: 'No scans yet',
         message: 'Scan a QR code or enter a token manually.',
       );
@@ -276,7 +277,7 @@ class _OutboxTile extends StatelessWidget {
     final reason = item.reason == null ? '' : ' · ${item.reason}';
     return Card(
       child: ListTile(
-        leading: const Icon(Icons.qr_code_2),
+        leading: const AppIcon(AppIcons.qrCode),
         title: Text('$eventLabel · $key'),
         subtitle: Text('Scanned $scanned$checkedIn$reason'),
         trailing: CheckInStatusChip(status: item.status),

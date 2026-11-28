@@ -8,6 +8,7 @@ import '../../../events/presentation/bloc/events_bloc.dart';
 import '../../../events/presentation/widgets/events_list_body.dart';
 import '../cubit/club_cubit.dart';
 import 'my_clubs_page.dart';
+import '../../../../core/widgets/app_icon.dart';
 
 /// A club and its published events. Organizers get a "New event" button.
 /// Two state holders: [ClubCubit] (the club and my role) and an
@@ -46,7 +47,7 @@ class ClubEventsPage extends StatelessWidget {
           ),
           floatingActionButton: club.isOrganizer
               ? FloatingActionButton.extended(
-                  icon: const Icon(Icons.add),
+                  icon: const AppIcon(AppIcons.plus),
                   label: const Text('New event'),
                   onPressed: () async {
                     final bloc = context.read<EventsBloc>();

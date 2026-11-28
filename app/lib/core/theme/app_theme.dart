@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../widgets/app_icon.dart';
+import 'app_background.dart';
 import 'app_colors.dart';
 import 'app_spacing.dart';
 
@@ -70,7 +72,9 @@ abstract final class AppTheme {
       brightness: brightness,
       colorScheme: scheme,
       fontFamily: fontFamily,
-      scaffoldBackgroundColor: background,
+      // Transparent: every page is drawn on AppBackground (the glows).
+      scaffoldBackgroundColor: Colors.transparent,
+      canvasColor: background,
     );
     final textTheme = base.textTheme
         .apply(bodyColor: text, displayColor: text)
@@ -98,8 +102,12 @@ abstract final class AppTheme {
 
     return base.copyWith(
       textTheme: textTheme,
+      // Phosphor back arrow everywhere (instead of the Material one).
+      actionIconTheme: ActionIconThemeData(
+        backButtonIconBuilder: (_) => const AppIcon(AppIcons.back),
+      ),
       appBarTheme: AppBarTheme(
-        backgroundColor: background,
+        backgroundColor: Colors.transparent,
         foregroundColor: text,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
@@ -166,6 +174,36 @@ abstract final class AppTheme {
         ),
       ),
       dividerTheme: DividerThemeData(color: text.withValues(alpha: 0.12)),
+      // Every page gets its own AppBackground (glows) while it opens, so
+      // two transparent pages never show through each other.
+      pageTransitionsTheme: PageTransitionsTheme(
+        builders: {
+          for (final platform in TargetPlatform.values)
+            platform: const BackgroundPageTransitionsBuilder(),
+        },
+      ),
     );
   }
+}
+
+/// The modern "fade forwards" page transition, on the app background.
+class BackgroundPageTransitionsBuilder extends PageTransitionsBuilder {
+  const BackgroundPageTransitionsBuilder();
+
+  static const _base = FadeForwardsPageTransitionsBuilder();
+
+  @override
+  Widget buildTransitions<T>(
+    PageRoute<T> route,
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) => _base.buildTransitions(
+    route,
+    context,
+    animation,
+    secondaryAnimation,
+    AppBackground(child: child),
+  );
 }

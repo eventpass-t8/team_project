@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/brand/app_brand.dart';
+import '../../../../core/widgets/password_field.dart';
 import '../../../../core/error/failure.dart';
 import '../bloc/auth_bloc.dart';
 
@@ -92,13 +93,10 @@ class _RegisterPageState extends State<RegisterPage> {
                       : 'Enter a valid email',
                 ),
                 const SizedBox(height: 16),
-                TextFormField(
+                PasswordField(
                   controller: _password,
-                  obscureText: true,
-                  decoration: InputDecoration(
-                    labelText: 'Password (8 characters minimum)',
-                    errorText: serverErrors['password'],
-                  ),
+                  labelText: 'Password (8 characters minimum)',
+                  errorText: serverErrors['password'],
                   validator: (value) =>
                       value != null && value.length >= 8 && value.length <= 128
                       ? null

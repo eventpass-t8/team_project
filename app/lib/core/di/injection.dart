@@ -37,6 +37,7 @@ import '../../features/settings/data/repositories/settings_repository_impl.dart'
 import '../../features/settings/domain/repositories/settings_repository.dart';
 import '../../features/settings/domain/usecases/settings_usecases.dart';
 import '../../features/settings/presentation/cubit/theme_cubit.dart';
+import '../../features/splash/presentation/cubit/splash_cubit.dart';
 import '../../features/tickets/data/datasources/ticket_qr_local_data_source.dart';
 import '../../features/tickets/data/datasources/tickets_local_data_source.dart';
 import '../../features/tickets/data/datasources/tickets_remote_data_source.dart';
@@ -108,6 +109,8 @@ void configureDependencies() {
   );
   sl.registerLazySingleton(() => GetEvents(sl()));
   sl.registerLazySingleton(() => GetCachedEvents(sl()));
+  // Splash: sentences, next event from the device cache (no network).
+  sl.registerFactory(() => SplashCubit(getCachedEvents: sl()));
   sl.registerLazySingleton(() => GetEvent(sl()));
   sl.registerLazySingleton(() => CreateEvent(sl()));
   sl.registerLazySingleton(() => UpdateEvent(sl()));

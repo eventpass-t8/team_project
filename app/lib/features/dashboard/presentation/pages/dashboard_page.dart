@@ -5,6 +5,7 @@ import '../../../../core/widgets/state_views.dart';
 import '../../../events/presentation/widgets/event_card.dart';
 import '../../domain/entities/event_dashboard.dart';
 import '../cubit/dashboard_cubit.dart';
+import '../../../../core/widgets/app_icon.dart';
 
 /// Registrations and attendance of one event, for its organizers.
 class DashboardPage extends StatelessWidget {
@@ -73,22 +74,22 @@ class _DashboardView extends StatelessWidget {
               value: d.capacity == null
                   ? '${d.confirmed}'
                   : '${d.confirmed} / ${d.capacity}',
-              icon: Icons.how_to_reg,
+              icon: AppIcons.register,
             ),
             _Tile(
               label: 'Waiting list',
               value: '${d.waitlisted}',
-              icon: Icons.hourglass_top,
+              icon: AppIcons.hourglass,
             ),
             _Tile(
               label: 'Checked in',
               value: '${d.checkedIn}',
-              icon: Icons.qr_code_scanner,
+              icon: AppIcons.scan,
             ),
             _Tile(
               label: 'Cancelled',
               value: '${d.cancelled}',
-              icon: Icons.cancel_outlined,
+              icon: AppIcons.cancel,
             ),
           ],
         ),
@@ -106,7 +107,7 @@ class _Tile extends StatelessWidget {
 
   final String label;
   final String value;
-  final IconData icon;
+  final AppIconData icon;
 
   @override
   Widget build(BuildContext context) {
@@ -120,7 +121,7 @@ class _Tile extends StatelessWidget {
           children: [
             Row(
               children: [
-                Icon(icon, size: 18, color: theme.colorScheme.primary),
+                AppIcon(icon, size: 18, color: theme.colorScheme.primary),
                 const SizedBox(width: 6),
                 Expanded(child: Text(label, style: theme.textTheme.labelLarge)),
               ],

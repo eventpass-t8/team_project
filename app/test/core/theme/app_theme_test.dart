@@ -58,8 +58,11 @@ void main() {
     expect(dark.brightness, Brightness.dark);
     expect(light.colorScheme.primary, AppColors.lightAccent);
     expect(dark.colorScheme.primary, AppColors.darkAccent);
-    expect(light.scaffoldBackgroundColor, AppColors.lightBackground);
-    expect(dark.scaffoldBackgroundColor, AppColors.darkBackground);
+    // Pages are transparent: they are drawn on AppBackground, whose base
+    // colour is the theme background.
+    expect(light.canvasColor, AppColors.lightBackground);
+    expect(dark.canvasColor, AppColors.darkBackground);
+    expect(light.scaffoldBackgroundColor, Colors.transparent);
     expect(light.textTheme.bodyMedium?.fontFamily, AppTheme.fontFamily);
   });
 

@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../domain/entities/theme_preference.dart';
 import '../cubit/theme_cubit.dart';
+import '../../../../core/widgets/app_icon.dart';
 
 /// "Theme" menu of the home page: System, Light or Dark.
 class ThemeMenuButton extends StatelessWidget {
@@ -19,7 +20,7 @@ class ThemeMenuButton extends StatelessWidget {
     final current = context.watch<ThemeCubit>().state;
     return PopupMenuButton<ThemePreference>(
       tooltip: 'Theme',
-      icon: const Icon(Icons.contrast),
+      icon: const AppIcon(AppIcons.theme),
       initialValue: current,
       onSelected: context.read<ThemeCubit>().select,
       itemBuilder: (context) => [

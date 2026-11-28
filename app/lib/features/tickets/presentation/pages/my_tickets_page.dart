@@ -7,6 +7,10 @@ import '../../../../core/widgets/state_views.dart';
 import '../../../events/presentation/widgets/event_card.dart';
 import '../../domain/entities/ticket.dart';
 import '../bloc/my_tickets_bloc.dart';
+import '../../../../core/widgets/app_icon.dart';
+import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/widgets/motion.dart';
+import '../../../events/presentation/widgets/event_image.dart';
 
 /// "My tickets" tab: my registrations, their status, and cancellation.
 class MyTicketsPage extends StatelessWidget {
@@ -42,7 +46,7 @@ class MyTicketsPage extends StatelessWidget {
               onRetry: () => bloc.add(const MyTicketsRefreshed()),
             ),
           MyTicketsState(tickets: []) => EmptyView(
-            icon: Icons.confirmation_number_outlined,
+            icon: AppIcons.ticket,
             title: 'No tickets yet',
             message: 'Register to an event and your ticket appears here.',
           ),
@@ -88,7 +92,12 @@ class _TicketsList extends StatelessWidget {
               },
               child: ListView.separated(
                 physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.all(16),
+                padding: EdgeInsets.fromLTRB(
+                  16,
+                  16,
+                  16,
+                  16 + MediaQuery.paddingOf(context).bottom,
+                ),
                 itemCount: state.tickets.length + (state.isLoadingMore ? 1 : 0),
                 separatorBuilder: (_, _) => const SizedBox(height: 8),
                 itemBuilder: (context, index) {
@@ -130,7 +139,7 @@ class _OfflineBanner extends StatelessWidget {
     final time = localizations.formatTimeOfDay(TimeOfDay.fromDateTime(savedAt));
     final day = localizations.formatShortDate(savedAt);
     return MaterialBanner(
-      leading: const Icon(Icons.cloud_off),
+      leading: const AppIcon(AppIcons.offline),
       content: Text(
         'Offline. Showing your tickets saved on $day at $time. '
         'Saved QR codes still open.',
@@ -157,18 +166,34 @@ class _TicketCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final event = ticket.event;
-    return Card(
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surface,
+        borderRadius: BorderRadius.circular(AppRadius.medium),
+        border: Border.all(
+          color: theme.colorScheme.onSurface.withValues(alpha: 0.06),
+        ),
+      ),
+      child: Pressable(
         onTap: () =>
             context.push(AppRoutes.event(ticket.eventId), extra: ticket.event),
         child: Padding(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(AppSpacing.m),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
                 children: [
+                  if (event != null) ...[
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(AppRadius.small),
+                      child: SizedBox.square(
+                        dimension: 64,
+                        child: EventImage(event: event),
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.m),
+                  ],
                   Expanded(
                     child: Text(
                       event?.title ?? 'Event',
@@ -199,7 +224,7 @@ class _TicketCard extends StatelessWidget {
                   children: [
                     if (ticket.isConfirmed && !ticket.isCheckedIn && !pending)
                       FilledButton.tonalIcon(
-                        icon: const Icon(Icons.qr_code_2),
+                        icon: const AppIcon(AppIcons.qrCode),
                         label: const Text('Show QR code'),
                         onPressed: () => context.push(
                           AppRoutes.ticketQr(ticket.id),
@@ -213,7 +238,7 @@ class _TicketCard extends StatelessWidget {
                               dimension: 16,
                               child: CircularProgressIndicator(strokeWidth: 2),
                             )
-                          : const Icon(Icons.cancel_outlined),
+                          : const AppIcon(AppIcons.cancel),
                       label: Text(pending ? 'Cancelling…' : 'Cancel'),
                       onPressed: pending
                           ? null

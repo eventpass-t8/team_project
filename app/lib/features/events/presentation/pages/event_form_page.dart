@@ -8,6 +8,7 @@ import '../../domain/entities/event_draft.dart';
 import '../cubit/event_form_cubit.dart';
 import '../validation/event_form_validators.dart';
 import '../widgets/event_card.dart';
+import '../../../../core/widgets/app_icon.dart';
 
 /// New event (in a club) or edit an event. Pops `true` once saved, so the
 /// previous screen reloads.
@@ -140,7 +141,7 @@ class _EventFormState extends State<_EventForm> {
             Card(
               color: Theme.of(context).colorScheme.errorContainer,
               child: ListTile(
-                leading: const Icon(Icons.error_outline),
+                leading: const AppIcon(AppIcons.error),
                 title: Text(otherFailure),
               ),
             ),
@@ -258,7 +259,7 @@ class _DateField extends StatelessWidget {
         decoration: InputDecoration(
           labelText: label,
           errorText: error,
-          suffixIcon: const Icon(Icons.calendar_month),
+          suffixIcon: const AppIcon(AppIcons.calendarDots),
         ),
         child: Text(
           value == null
