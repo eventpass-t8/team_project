@@ -17,7 +17,8 @@ at a time:
 | QR code on the ticket (Member 4's `/tickets/:ticketId/qr`) | #9 | merged |
 | Dashboard screen + end-to-end contract test | #10 | merged |
 | Scanner opened from the event (organizer, staff) + My tickets offline | #11 | merged |
-| Expected data: tolerant `ticket.event`, "already registered", optional event fields | this one | in review |
+| Expected data: tolerant `ticket.event`, "already registered", optional event fields | #12 | in review |
+| Event details: places refreshed after registering, "This event is over", opens offline from a list | next | in review |
 
 ## 1. User journeys
 
@@ -166,6 +167,10 @@ value.
 | Member 2 | Filter `GET /tickets/me?eventId=` | event details show "You are registered" before tapping | the app already sends `eventId` as a hint but **checks `ticket.eventId` itself** (today the query schema drops the parameter, so all my tickets come back); nothing found = the Register button stays, never "not registered" | proposed, to confirm |
 | Member 2 | Optional event fields `posterUrl`, `guests`, `dressCode`, `category` (below) | richer event page; poster = *File and image upload* advanced feature (+2 bonus) if uploaded by the app | read-only: each one hidden while absent; kept in the offline copy | proposed, to confirm (team decision) |
 | Member 4 | `GET /tickets/:ticketId/qr` | QR code on the ticket screen | — | done (#6), shown in the app since #9 |
+| Member 1 | Offline start: when a token is stored and `GET /auth/me` fails with a **network** error, stay signed in with the last known user instead of `Unauthenticated` | today an app started without network goes to the login page, so the saved events, *My tickets* and QR codes (F9) are only usable if the app was already open | nothing (auth is Member 1's code) | proposed, to confirm |
+
+The details for Member 2, in French, with the API files to change and the
+tests: [contrat-pour-jonathan.md](contrat-pour-jonathan.md).
 
 ### Expected JSON (proposed names)
 
@@ -214,3 +219,23 @@ Read by `CampusEventModel.fromJson` / `tryFromJson`
 tests: `campus_event_model_test.dart`, `ticket_model_test.dart`,
 `tickets_repository_impl_test.dart`, `registration_cubit_test.dart`,
 `event_extra_info_test.dart`.
+
+## 8. What is still missing for `docs/design.pdf`
+
+The project book asks for a 6 to 10 page PDF (`docs/design.pdf`, Milestone 1).
+This document already covers part 4 (wireframes, navigation map, features and
+blocs) and the app half of part 5 (layers of one feature). Still to write, with
+the team:
+
+1. **Product**: the problem, the actors, and 10 to 20 user stories
+   ("As a ... I want ... so that ..."), prioritised must / should / could
+   (section 1 above gives the journeys to start from).
+2. **Data model**: collections, fields, relationships, embed-versus-reference
+   decisions with a reason, indexes (`docs/tickets-contract.md` has the
+   tickets part).
+3. **API**: endpoint table and authorization rules (`docs/api-conventions.md`
+   and `docs/authorization.md` hold them; they only need to be copied in).
+4. **Architecture**: one diagram of the whole system (app, API, MongoDB,
+   hosting).
+5. **Plan**: who does what, issue board link, risks.
+6. Screenshots: `docs/screenshots/` does not exist yet.
