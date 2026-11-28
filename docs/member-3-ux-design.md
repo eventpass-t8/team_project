@@ -15,7 +15,8 @@ at a time:
 | Event details, create / edit / cancel (organizer) | #7 | merged |
 | Registration and My tickets (optimistic cancel) | #8 | merged |
 | QR code on the ticket (Member 4's `/tickets/:ticketId/qr`) | #9 | merged |
-| Dashboard screen + end-to-end contract test | this one | in review |
+| Dashboard screen + end-to-end contract test | #10 | merged |
+| Scanner opened from the event (organizer, staff) + My tickets offline | this one | in review |
 
 ## 1. User journeys
 
@@ -28,8 +29,8 @@ be an attendee everywhere and an organizer of one club.
 | Attendee | Opens the app → browses / searches events → opens one → registers → sees "confirmed" or "waiting list, position N" → finds the ticket in *My tickets* → may cancel | Events → Event details → My tickets |
 | Attendee (full event) | Registers on a full event → joins the waiting list → is promoted automatically when a place is freed (server) → the ticket shows *Confirmed* | Event details → My tickets |
 | Organizer | *My clubs* → club → **New event** (form) → event details → **Edit** / **Dashboard** / **Cancel event** | My clubs → Club → Event form → Event details → Dashboard |
-| Door staff | *My clubs* → club → scan tickets at the door (Member 4: scanner, offline check-in) | My clubs → Club → (scanner, Member 4) |
-| Anyone offline | Opens the app without network → sees the last events list saved on the phone, with an "Offline" banner and Retry | Events |
+| Door staff | *My clubs* → club → event → **Scan tickets** (Member 4's scanner and offline check-in, opened for this event) | My clubs → Club → Event details → Scanner |
+| Anyone offline | Opens the app without network → sees the last events list and *My tickets* saved on the phone, with an "Offline" banner and Retry → opens the saved QR code at the door | Events, My tickets → QR |
 
 ## 2. Navigation map
 
@@ -51,7 +52,9 @@ be an attendee everywhere and an organizer of one club.
        │              (QR shown at the door)               │
        │ organizer of the club                             │ organizer
        ├──► /events/:eventId/edit       (form)             └──► /clubs/:clubId/new-event (form)
-       └──► /events/:eventId/dashboard  (figures)
+       ├──► /events/:eventId/dashboard  (figures)
+       │ organizer or door staff
+       └──► /events/:eventId/check-in   (Member 4's scanner, event given by the route)
 ```
 
 The route guard (`authRedirect`, Member 1) sends every signed-out user to
@@ -105,7 +108,7 @@ views: `core/widgets/state_views.dart`.
 | My clubs | `MyClubsCubit` | `load()` | Loading / Loaded(clubs) / Failure | Cubit: one action |
 | Event details | `EventDetailCubit` | `load(id)`, `cancelEvent()` | Loading / Loaded(event, club, isCancelling, actionFailure) / Failure | role from `myRole` decides the organizer actions |
 | Registration | `RegistrationCubit` | `register(eventId)` | Idle / Submitting / Done(ticket) / Failed | double tap ignored while submitting |
-| My tickets | `MyTicketsBloc` | Started, Refreshed, NextPageRequested, CancelRequested | one class + status, tickets, `pendingCancelIds`, `cancelFailure` | **optimistic update with rollback** (F8), droppable paging |
+| My tickets | `MyTicketsBloc` | Started, Refreshed, NextPageRequested, CancelRequested | one class + status, tickets, `pendingCancelIds`, `cancelFailure`, `cachedAt` | **optimistic update with rollback** (F8), droppable paging, saved copy when offline |
 | Ticket QR | `TicketQrCubit` | `load(ticketId)` | Loading / Loaded(qr) / Failure (`isNotConfirmed`) | network first, **saved copy in secure storage** when offline |
 | Event form | `EventFormCubit` | `startCreate`, `startEdit`, `submit(draft)` | Loading / LoadFailure / Ready(initial, isSubmitting, failure) / Saved | client validation + **422 field errors under the fields** (F10) |
 | Dashboard | `DashboardCubit` | `load(eventId)` | Loading / Loaded(dashboard, refreshFailure) / Failure | figures computed by one MongoDB aggregation (API) |
@@ -140,8 +143,10 @@ core           shared Dio (Bearer + queued refresh), Result/Failure, get_it root
   person on the waiting list").
 - Errors say what happened and offer **Retry**; a failed refresh keeps the
   data on screen (snackbar) instead of replacing it with an error.
-- Offline: the last events list stays readable, with the time it was saved;
-  the QR code of a ticket stays available at the door (saved copy, labelled).
+- Offline: the last events list and *My tickets* stay readable, with the
+  time they were saved; the QR code of a ticket stays available at the door
+  (saved copy, labelled). Saved tickets are per user (another account on the
+  same phone never sees them).
 - The QR code is always black on white with a quiet zone (readable by the
   scanner in dark mode) and has a screen-reader label.
 

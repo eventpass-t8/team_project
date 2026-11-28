@@ -17,6 +17,24 @@ class CampusEventModel extends CampusEvent {
     required super.status,
   });
 
+  /// The same event as a model, e.g. to save it on the device.
+  factory CampusEventModel.fromEntity(CampusEvent event) =>
+      event is CampusEventModel
+      ? event
+      : CampusEventModel(
+          id: event.id,
+          clubId: event.clubId,
+          title: event.title,
+          description: event.description,
+          location: event.location,
+          startsAt: event.startsAt,
+          endsAt: event.endsAt,
+          capacity: event.capacity,
+          confirmedCount: event.confirmedCount,
+          seatsLeft: event.seatsLeft,
+          status: event.status,
+        );
+
   factory CampusEventModel.fromJson(Map<String, dynamic> json) {
     return CampusEventModel(
       id: json['id'] as String,

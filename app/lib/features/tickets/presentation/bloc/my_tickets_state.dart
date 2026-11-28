@@ -15,6 +15,7 @@ final class MyTicketsState extends Equatable {
     this.failure,
     this.pendingCancelIds = const {},
     this.cancelFailure,
+    this.cachedAt,
   });
 
   final MyTicketsStatus status;
@@ -33,6 +34,9 @@ final class MyTicketsState extends Equatable {
   /// Why the last cancellation was refused (the ticket was put back).
   final Failure? cancelFailure;
 
+  /// Set while the list shown is the copy saved on the phone (offline).
+  final DateTime? cachedAt;
+
   MyTicketsState copyWith({
     MyTicketsStatus? status,
     List<Ticket>? tickets,
@@ -44,6 +48,8 @@ final class MyTicketsState extends Equatable {
     Set<String>? pendingCancelIds,
     Failure? cancelFailure,
     bool clearCancelFailure = false,
+    DateTime? cachedAt,
+    bool clearCachedAt = false,
   }) {
     return MyTicketsState(
       status: status ?? this.status,
@@ -56,6 +62,7 @@ final class MyTicketsState extends Equatable {
       cancelFailure: clearCancelFailure
           ? null
           : (cancelFailure ?? this.cancelFailure),
+      cachedAt: clearCachedAt ? null : (cachedAt ?? this.cachedAt),
     );
   }
 
@@ -69,5 +76,6 @@ final class MyTicketsState extends Equatable {
     failure,
     pendingCancelIds,
     cancelFailure,
+    cachedAt,
   ];
 }

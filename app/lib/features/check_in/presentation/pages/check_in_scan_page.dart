@@ -11,18 +11,30 @@ import '../widgets/check_in_status_chip.dart';
 /// camera), then synchronise the durable outbox. No business logic here:
 /// the page only reports user actions and draws the bloc state (F2/F7).
 class CheckInScanPage extends StatefulWidget {
-  const CheckInScanPage({super.key, this.enableCamera = true});
+  const CheckInScanPage({
+    super.key,
+    this.enableCamera = true,
+    this.eventId,
+    this.eventTitle,
+  });
 
   /// Set to false in widget tests and on devices without a camera; the
   /// manual token field remains available.
   final bool enableCamera;
+
+  /// The event scanned at this door, given by the route (opened from the
+  /// event details). `null`: the event id is typed in a field.
+  final String? eventId;
+
+  /// Shown instead of the id, when known.
+  final String? eventTitle;
 
   @override
   State<CheckInScanPage> createState() => _CheckInScanPageState();
 }
 
 class _CheckInScanPageState extends State<CheckInScanPage> {
-  final _eventId = TextEditingController();
+  late final _eventId = TextEditingController(text: widget.eventId);
   final _token = TextEditingController();
 
   @override
@@ -50,7 +62,13 @@ class _CheckInScanPageState extends State<CheckInScanPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Check-in')),
+      appBar: AppBar(
+        title: Text(
+          widget.eventTitle == null
+              ? 'Check-in'
+              : 'Check-in · ${widget.eventTitle}',
+        ),
+      ),
       body: BlocConsumer<CheckInBloc, CheckInState>(
         listenWhen: (previous, current) =>
             current.failure != null && current.failure != previous.failure,
@@ -82,11 +100,18 @@ class _CheckInScanPageState extends State<CheckInScanPage> {
                 ),
               _ManualEntry(
                 eventController: _eventId,
+                showEventField: widget.eventId == null,
                 tokenController: _token,
                 submit: _submitManual,
               ),
               _SyncBar(state: state),
-              Expanded(child: _Outbox(state: state)),
+              Expanded(
+                child: _Outbox(
+                  state: state,
+                  eventId: widget.eventId,
+                  eventTitle: widget.eventTitle,
+                ),
+              ),
             ],
           ),
         ),
@@ -98,11 +123,13 @@ class _CheckInScanPageState extends State<CheckInScanPage> {
 class _ManualEntry extends StatelessWidget {
   const _ManualEntry({
     required this.eventController,
+    required this.showEventField,
     required this.tokenController,
     required this.submit,
   });
 
   final TextEditingController eventController;
+  final bool showEventField;
   final TextEditingController tokenController;
   final VoidCallback submit;
 
@@ -112,15 +139,17 @@ class _ManualEntry extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
       child: Column(
         children: [
-          TextField(
-            key: const Key('checkInEventIdField'),
-            controller: eventController,
-            decoration: const InputDecoration(
-              labelText: 'Event ID',
-              border: OutlineInputBorder(),
+          if (showEventField) ...[
+            TextField(
+              key: const Key('checkInEventIdField'),
+              controller: eventController,
+              decoration: const InputDecoration(
+                labelText: 'Event ID',
+                border: OutlineInputBorder(),
+              ),
             ),
-          ),
-          const SizedBox(height: 8),
+            const SizedBox(height: 8),
+          ],
           TextField(
             key: const Key('checkInTokenField'),
             controller: tokenController,
@@ -176,7 +205,7 @@ class _SyncBar extends StatelessWidget {
                     child: CircularProgressIndicator(strokeWidth: 2),
                   )
                 : const Icon(Icons.sync),
-            label: const Text('Synchroniser'),
+            label: const Text('Sync'),
           ),
         ],
       ),
@@ -185,9 +214,11 @@ class _SyncBar extends StatelessWidget {
 }
 
 class _Outbox extends StatelessWidget {
-  const _Outbox({required this.state});
+  const _Outbox({required this.state, this.eventId, this.eventTitle});
 
   final CheckInState state;
+  final String? eventId;
+  final String? eventTitle;
 
   @override
   Widget build(BuildContext context) {
@@ -212,15 +243,23 @@ class _Outbox extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
       itemCount: state.items.length,
       separatorBuilder: (_, _) => const SizedBox(height: 4),
-      itemBuilder: (context, index) => _OutboxTile(item: state.items[index]),
+      itemBuilder: (context, index) {
+        final item = state.items[index];
+        // The outbox keeps scans of every event: name the current one.
+        final label = item.eventId == eventId && eventTitle != null
+            ? eventTitle!
+            : item.eventId;
+        return _OutboxTile(item: item, eventLabel: label);
+      },
     );
   }
 }
 
 class _OutboxTile extends StatelessWidget {
-  const _OutboxTile({required this.item});
+  const _OutboxTile({required this.item, required this.eventLabel});
 
   final PendingCheckIn item;
+  final String eventLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -238,7 +277,7 @@ class _OutboxTile extends StatelessWidget {
     return Card(
       child: ListTile(
         leading: const Icon(Icons.qr_code_2),
-        title: Text('${item.eventId} · $key'),
+        title: Text('$eventLabel · $key'),
         subtitle: Text('Scanned $scanned$checkedIn$reason'),
         trailing: CheckInStatusChip(status: item.status),
       ),

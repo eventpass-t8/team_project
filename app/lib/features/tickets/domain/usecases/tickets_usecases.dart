@@ -21,6 +21,14 @@ class GetMyTickets {
       _repository.getMyTickets(page: page);
 }
 
+class GetCachedMyTickets {
+  const GetCachedMyTickets(this._repository);
+
+  final TicketsRepository _repository;
+
+  Future<CachedTickets?> call() => _repository.getCachedMyTickets();
+}
+
 class CancelTicket {
   const CancelTicket(this._repository);
 

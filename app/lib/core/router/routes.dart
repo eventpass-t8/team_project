@@ -19,6 +19,7 @@ abstract final class AppRoutes {
   static String club(String clubId) => '/clubs/$clubId';
   static String newEvent(String clubId) => '/clubs/$clubId/new-event';
 
-  /// Member 4: QR scanner and offline check-in outbox.
-  static const checkIn = '/check-in';
+  /// Member 4's QR scanner and offline outbox, for one event (organizer and
+  /// door staff open it from the event details).
+  static String checkIn(String eventId) => '/events/$eventId/check-in';
 }

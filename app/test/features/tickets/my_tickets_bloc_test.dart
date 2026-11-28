@@ -26,6 +26,7 @@ void main() {
 
   MyTicketsBloc buildBloc() => MyTicketsBloc(
     getMyTickets: GetMyTickets(repository),
+    getCachedMyTickets: GetCachedMyTickets(repository),
     cancelTicket: CancelTicket(repository),
     now: () => now,
   );
@@ -44,7 +45,11 @@ void main() {
     page: 1,
   );
 
-  setUp(() => repository = MockTicketsRepository());
+  setUp(() {
+    repository = MockTicketsRepository();
+    // Nothing saved on the phone unless a test says otherwise.
+    when(() => repository.getCachedMyTickets()).thenAnswer((_) async => null);
+  });
 
   group('loading', () {
     blocTest<MyTicketsBloc, MyTicketsState>(
@@ -174,4 +179,76 @@ void main() {
       verify: (_) => verifyNever(() => repository.cancelTicket(any())),
     );
   });
+
+  group(
+    'offline: the copy saved on the phone (tickets usable at the door)',
+    () {
+      final savedAt = DateTime(2026, 11, 25, 18, 30);
+
+      blocTest<MyTicketsBloc, MyTicketsState>(
+        'network down + saved copy: the saved tickets, with their date',
+        setUp: () {
+          when(
+            () => repository.getMyTickets(page: 1),
+          ).thenAnswer((_) async => const Err(offline));
+          when(
+            () => repository.getCachedMyTickets(),
+          ).thenAnswer((_) async => (tickets: [a, b], savedAt: savedAt));
+        },
+        build: buildBloc,
+        act: (bloc) => bloc.add(const MyTicketsStarted()),
+        expect: () => [
+          const MyTicketsState(),
+          MyTicketsState(
+            status: MyTicketsStatus.success,
+            tickets: [a, b],
+            page: 1,
+            cachedAt: savedAt,
+            failure: offline,
+          ),
+        ],
+      );
+
+      blocTest<MyTicketsBloc, MyTicketsState>(
+        'a server error is NOT hidden behind the saved copy',
+        setUp: () => when(
+          () => repository.getMyTickets(page: 1),
+        ).thenAnswer((_) async => const Err(alreadyUsed)),
+        build: buildBloc,
+        act: (bloc) => bloc.add(const MyTicketsStarted()),
+        expect: () => [
+          const MyTicketsState(),
+          const MyTicketsState(
+            status: MyTicketsStatus.failure,
+            failure: alreadyUsed,
+          ),
+        ],
+        verify: (_) => verifyNever(() => repository.getCachedMyTickets()),
+      );
+
+      blocTest<MyTicketsBloc, MyTicketsState>(
+        'back online: the fresh list replaces the saved copy (banner gone)',
+        setUp: () => when(
+          () => repository.getMyTickets(page: 1),
+        ).thenAnswer((_) async => Ok(pageOf([a]))),
+        build: buildBloc,
+        seed: () => MyTicketsState(
+          status: MyTicketsStatus.success,
+          tickets: [a, b],
+          page: 1,
+          cachedAt: savedAt,
+          failure: offline,
+        ),
+        act: (bloc) => bloc.add(const MyTicketsRefreshed()),
+        skip: 1,
+        expect: () => [
+          MyTicketsState(
+            status: MyTicketsStatus.success,
+            tickets: [a],
+            page: 1,
+          ),
+        ],
+      );
+    },
+  );
 }

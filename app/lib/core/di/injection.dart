@@ -34,6 +34,7 @@ import '../../features/events/presentation/bloc/events_bloc.dart';
 import '../../features/events/presentation/cubit/event_detail_cubit.dart';
 import '../../features/events/presentation/cubit/event_form_cubit.dart';
 import '../../features/tickets/data/datasources/ticket_qr_local_data_source.dart';
+import '../../features/tickets/data/datasources/tickets_local_data_source.dart';
 import '../../features/tickets/data/datasources/tickets_remote_data_source.dart';
 import '../../features/tickets/data/repositories/tickets_repository_impl.dart';
 import '../../features/tickets/domain/repositories/tickets_repository.dart';
@@ -123,17 +124,35 @@ void configureDependencies() {
   sl.registerLazySingleton(
     () => TicketQrLocalDataSource(const FlutterSecureStorage()),
   );
+  sl.registerLazySingleton(
+    () => TicketsLocalDataSource(const FlutterSecureStorage()),
+  );
   sl.registerLazySingleton<TicketsRepository>(
-    () => TicketsRepositoryImpl(tickets: sl(), events: sl(), qrCache: sl()),
+    () => TicketsRepositoryImpl(
+      tickets: sl(),
+      events: sl(),
+      qrCache: sl(),
+      ticketsCache: sl(),
+      // The saved copy of "My tickets" belongs to the signed-in user.
+      currentUserId: () => switch (sl<AuthBloc>().state) {
+        Authenticated(:final user) => user.id,
+        _ => null,
+      },
+    ),
   );
   sl.registerLazySingleton(() => RegisterForEvent(sl()));
   sl.registerLazySingleton(() => GetMyTickets(sl()));
+  sl.registerLazySingleton(() => GetCachedMyTickets(sl()));
   sl.registerLazySingleton(() => CancelTicket(sl()));
   sl.registerLazySingleton(() => GetTicketQr(sl()));
   sl.registerFactory(() => RegistrationCubit(sl()));
   sl.registerFactory(() => TicketQrCubit(sl()));
   sl.registerFactory(
-    () => MyTicketsBloc(getMyTickets: sl(), cancelTicket: sl()),
+    () => MyTicketsBloc(
+      getMyTickets: sl(),
+      getCachedMyTickets: sl(),
+      cancelTicket: sl(),
+    ),
   );
 
   // ---- Organizer dashboard ----

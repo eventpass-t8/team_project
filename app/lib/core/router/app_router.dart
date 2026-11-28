@@ -61,7 +61,7 @@ String? authRedirect(AuthState state, String location) {
 ///     /tickets/:ticketId/qr       QR code to show    (TicketQrCubit)
 ///     /clubs/:clubId              club + its events  (ClubCubit, EventsBloc)
 ///     /clubs/:clubId/new-event    create form        (EventFormCubit)
-///     /check-in                   QR scanner         (CheckInBloc, Member 4)
+///     /events/:eventId/check-in   QR scanner         (CheckInBloc, Member 4)
 ///
 /// Every bloc/cubit is page-scoped: created by its route, closed with it.
 GoRouter createRouter(AuthBloc authBloc) {
@@ -93,10 +93,7 @@ GoRouter createRouter(AuthBloc authBloc) {
             path: AppRoutes.home,
             builder: (context, state) => BlocProvider(
               create: (_) => sl<EventsBloc>()..add(const EventsStarted()),
-              child: EventsListPage(
-                // Pushed above the tabs, so the scanner has a back button.
-                onScanRequested: () => context.push(AppRoutes.checkIn),
-              ),
+              child: const EventsListPage(),
             ),
           ),
           GoRoute(
@@ -114,14 +111,6 @@ GoRouter createRouter(AuthBloc authBloc) {
             ),
           ),
         ],
-      ),
-      // Member 4: QR scanner + offline outbox, behind the SAME auth guard.
-      GoRoute(
-        path: AppRoutes.checkIn,
-        builder: (context, state) => BlocProvider(
-          create: (_) => sl<CheckInBloc>()..add(const CheckInStarted()),
-          child: const CheckInScanPage(),
-        ),
       ),
       GoRoute(
         path: '/tickets/:ticketId/qr',
@@ -158,6 +147,22 @@ GoRouter createRouter(AuthBloc authBloc) {
               return BlocProvider(
                 create: (_) => sl<EventFormCubit>()..startEdit(eventId),
                 child: EventFormPage(eventId: eventId),
+              );
+            },
+          ),
+          // Member 4: QR scanner + offline outbox, for this event.
+          GoRoute(
+            path: 'check-in',
+            builder: (context, state) {
+              final eventId = state.pathParameters['eventId']!;
+              return BlocProvider(
+                create: (_) => sl<CheckInBloc>()..add(const CheckInStarted()),
+                child: CheckInScanPage(
+                  eventId: eventId,
+                  eventTitle: state.extra is String
+                      ? state.extra! as String
+                      : null,
+                ),
               );
             },
           ),

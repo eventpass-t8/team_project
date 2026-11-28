@@ -147,4 +147,32 @@ void main() {
       ],
     );
   });
+
+  group('who may scan tickets at the door', () {
+    EventDetailLoaded loadedWith(String? role) => EventDetailLoaded(
+      event: event,
+      club: Club(
+        id: 'club-1',
+        name: 'Music Club',
+        description: '',
+        status: 'active',
+        myRole: role,
+      ),
+    );
+
+    test('organizer: manage and scan', () {
+      expect(loadedWith('organizer').canManage, isTrue);
+      expect(loadedWith('organizer').canScan, isTrue);
+    });
+
+    test('door staff: scan only', () {
+      expect(loadedWith('staff').canManage, isFalse);
+      expect(loadedWith('staff').canScan, isTrue);
+    });
+
+    test('attendee, or club not loaded: neither', () {
+      expect(loadedWith(null).canScan, isFalse);
+      expect(EventDetailLoaded(event: event, club: null).canScan, isFalse);
+    });
+  });
 }

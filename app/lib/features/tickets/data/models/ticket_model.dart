@@ -51,6 +51,21 @@ class TicketModel extends Ticket {
     event: event,
   );
 
+  /// Same shape as the API (plus the event), so the device copy of
+  /// "My tickets" is read back with [fromJson].
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'eventId': eventId,
+    'clubId': clubId,
+    'status': status,
+    'waitlistPosition': waitlistPosition,
+    'createdAt': createdAt.toUtc().toIso8601String(),
+    'confirmedAt': confirmedAt?.toUtc().toIso8601String(),
+    'cancelledAt': cancelledAt?.toUtc().toIso8601String(),
+    'checkedInAt': checkedInAt?.toUtc().toIso8601String(),
+    if (event != null) 'event': CampusEventModel.fromEntity(event!).toJson(),
+  };
+
   static DateTime? _date(Object? value) =>
       value is String ? DateTime.parse(value).toLocal() : null;
 }

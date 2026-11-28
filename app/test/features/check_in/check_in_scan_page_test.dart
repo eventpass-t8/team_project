@@ -105,8 +105,50 @@ void main() {
   testWidgets('the sync button adds CheckInSyncRequested', (tester) async {
     await pump(tester, const CheckInState(status: CheckInStatus.success));
 
-    await tester.tap(find.text('Synchroniser'));
+    await tester.tap(find.text('Sync'));
 
     verify(() => bloc.add(const CheckInSyncRequested())).called(1);
+  });
+
+  group('opened from an event (Member 3 integration)', () {
+    Future<void> pumpForEvent(WidgetTester tester, CheckInState state) async {
+      when(() => bloc.state).thenReturn(state);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: BlocProvider<CheckInBloc>.value(
+            value: bloc,
+            child: const CheckInScanPage(
+              enableCamera: false,
+              eventId: 'event-42',
+              eventTitle: 'Jazz night',
+            ),
+          ),
+        ),
+      );
+    }
+
+    testWidgets('no event id to type: the event is given by the route', (
+      tester,
+    ) async {
+      await pumpForEvent(
+        tester,
+        const CheckInState(status: CheckInStatus.success),
+      );
+
+      expect(find.byKey(const Key('checkInEventIdField')), findsNothing);
+      expect(find.text('Check-in · Jazz night'), findsOneWidget);
+
+      await tester.enterText(
+        find.byKey(const Key('checkInTokenField')),
+        'manual-token',
+      );
+      await tester.tap(find.text('Check in'));
+
+      verify(
+        () => bloc.add(
+          const CheckInQrCaptured(qrToken: 'manual-token', eventId: 'event-42'),
+        ),
+      ).called(1);
+    });
   });
 }
