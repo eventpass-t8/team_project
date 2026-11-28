@@ -15,6 +15,7 @@ abstract final class AppRoutes {
   static String event(String eventId) => '/events/$eventId';
   static String ticketQr(String ticketId) => '/tickets/$ticketId/qr';
   static String editEvent(String eventId) => '/events/$eventId/edit';
+  static String dashboard(String eventId) => '/events/$eventId/dashboard';
   static String club(String clubId) => '/clubs/$clubId';
   static String newEvent(String clubId) => '/clubs/$clubId/new-event';
 

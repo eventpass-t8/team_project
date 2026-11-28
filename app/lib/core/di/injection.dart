@@ -20,6 +20,11 @@ import '../../features/clubs/domain/repositories/clubs_repository.dart';
 import '../../features/clubs/domain/usecases/clubs_usecases.dart';
 import '../../features/clubs/presentation/cubit/club_cubit.dart';
 import '../../features/clubs/presentation/cubit/my_clubs_cubit.dart';
+import '../../features/dashboard/data/datasources/dashboard_remote_data_source.dart';
+import '../../features/dashboard/data/repositories/dashboard_repository_impl.dart';
+import '../../features/dashboard/domain/repositories/dashboard_repository.dart';
+import '../../features/dashboard/domain/usecases/dashboard_usecases.dart';
+import '../../features/dashboard/presentation/cubit/dashboard_cubit.dart';
 import '../../features/events/data/datasources/events_local_data_source.dart';
 import '../../features/events/data/datasources/events_remote_data_source.dart';
 import '../../features/events/data/repositories/events_repository_impl.dart';
@@ -130,6 +135,14 @@ void configureDependencies() {
   sl.registerFactory(
     () => MyTicketsBloc(getMyTickets: sl(), cancelTicket: sl()),
   );
+
+  // ---- Organizer dashboard ----
+  sl.registerLazySingleton(() => DashboardRemoteDataSource(sl()));
+  sl.registerLazySingleton<DashboardRepository>(
+    () => DashboardRepositoryImpl(sl()),
+  );
+  sl.registerLazySingleton(() => GetEventDashboard(sl()));
+  sl.registerFactory(() => DashboardCubit(sl()));
 
   // ---- Check-in feature (Member 4) ----
   // Reuses the shared Dio (Bearer token / silent refresh) and the same

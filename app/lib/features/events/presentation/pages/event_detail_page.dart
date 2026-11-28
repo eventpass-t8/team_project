@@ -11,7 +11,7 @@ import '../cubit/event_detail_cubit.dart';
 import '../widgets/event_card.dart';
 
 /// Everything about one event, the "Register" button, and the organizer
-/// actions (edit, cancel) for organizers of its club.
+/// actions (edit, dashboard, cancel) for organizers of its club.
 class EventDetailPage extends StatelessWidget {
   const EventDetailPage({super.key, required this.eventId});
 
@@ -58,6 +58,11 @@ class _Loaded extends StatelessWidget {
         title: const Text('Event'),
         actions: [
           if (state.canManage && !event.isCancelled) ...[
+            IconButton(
+              tooltip: 'Dashboard',
+              icon: const Icon(Icons.insights),
+              onPressed: () => context.push(AppRoutes.dashboard(event.id)),
+            ),
             IconButton(
               tooltip: 'Edit event',
               icon: const Icon(Icons.edit),

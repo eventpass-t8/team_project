@@ -13,6 +13,8 @@ import '../../features/clubs/presentation/cubit/club_cubit.dart';
 import '../../features/clubs/presentation/cubit/my_clubs_cubit.dart';
 import '../../features/clubs/presentation/pages/club_events_page.dart';
 import '../../features/clubs/presentation/pages/my_clubs_page.dart';
+import '../../features/dashboard/presentation/cubit/dashboard_cubit.dart';
+import '../../features/dashboard/presentation/pages/dashboard_page.dart';
 import '../../features/events/presentation/bloc/events_bloc.dart';
 import '../../features/events/presentation/cubit/event_detail_cubit.dart';
 import '../../features/events/presentation/cubit/event_form_cubit.dart';
@@ -55,6 +57,7 @@ String? authRedirect(AuthState state, String location) {
 ///   pushed on top of the tabs
 ///     /events/:eventId            details + register (EventDetailCubit, RegistrationCubit)
 ///     /events/:eventId/edit       edit form          (EventFormCubit)
+///     /events/:eventId/dashboard  organizer figures  (DashboardCubit)
 ///     /tickets/:ticketId/qr       QR code to show    (TicketQrCubit)
 ///     /clubs/:clubId              club + its events  (ClubCubit, EventsBloc)
 ///     /clubs/:clubId/new-event    create form        (EventFormCubit)
@@ -155,6 +158,16 @@ GoRouter createRouter(AuthBloc authBloc) {
               return BlocProvider(
                 create: (_) => sl<EventFormCubit>()..startEdit(eventId),
                 child: EventFormPage(eventId: eventId),
+              );
+            },
+          ),
+          GoRoute(
+            path: 'dashboard',
+            builder: (context, state) {
+              final eventId = state.pathParameters['eventId']!;
+              return BlocProvider(
+                create: (_) => sl<DashboardCubit>()..load(eventId),
+                child: DashboardPage(eventId: eventId),
               );
             },
           ),
