@@ -1,4 +1,4 @@
-# EventPass app (Flutter)
+# YorPass app (Flutter)
 
 Flutter + BLoC, Clean Architecture, feature first, following the professor's
 lab (Lab 3). Shared foundation and authentication: Member 1 (with Member 3,

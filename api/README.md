@@ -1,4 +1,4 @@
-# EventPass API
+# YorPass API
 
 Node.js 24 + Express 5 + Mongoose 9 + Zod 4, written in TypeScript and run
 without a build step (see [ADR-004](../docs/decisions.md#adr-004-typescript-without-a-build-step-nodetest)).
