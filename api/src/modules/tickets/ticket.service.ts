@@ -195,8 +195,10 @@ export async function getTicket(actor: Actor, ticketId: string) {
 }
 
 export async function listMyTickets(actor: Actor, query: ListTicketsQuery) {
-  const { page, limit, status } = query;
-  const filter = { attendee: actor.id, ...(status ? { status } : {}) };
+  const { page, limit, status, eventId } = query;
+  const filter: Record<string, unknown> = { attendee: actor.id };
+  if (status) filter.status = status;
+  if (eventId) filter.event = eventId;
   const [items, total] = await Promise.all([
     Ticket.find(filter)
       .sort({ createdAt: -1 })

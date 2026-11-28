@@ -138,7 +138,7 @@ Every route requires a Bearer token.
 | PATCH | `/api/v1/events/:eventId` | organizer of the club | 200 `{ data: event }` (a higher capacity promotes the waiting list) | 403, 404, 409 (capacity below confirmed, cancelled event), 422 |
 | DELETE | `/api/v1/events/:eventId` | organizer of the club | 204 (soft cancel, idempotent) | 403, 404 |
 | POST | `/api/v1/events/:eventId/registrations` | signed-in | 201 new ticket (`confirmed` or `waitlisted`), 200 already registered | 404, 409 `EVENT_CLOSED`, 409/503 transaction codes |
-| GET | `/api/v1/tickets/me?page&limit&status` | attendee | 200 `{ data: [ticket], meta }` | 401, 422 |
+| GET | `/api/v1/tickets/me?page&limit&status&eventId` | attendee | 200 `{ data: [ticket], meta }` | 401, 422 |
 | GET | `/api/v1/tickets/:ticketId` | the attendee; organizer/staff of the club | 200 `{ data: ticket }` | 404 for anyone else |
 | DELETE | `/api/v1/tickets/:ticketId` | the attendee; organizer of the club | 204 (idempotent; promotes the first waitlisted) | 403 (staff), 404, 409 `TICKET_ALREADY_USED` |
 | GET | `/api/v1/events/:eventId/dashboard` | organizer of the event's club (not staff, no admin bypass) | 200 `{ data: dashboard }` | 401, 403, 404, 422 |

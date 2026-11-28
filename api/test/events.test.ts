@@ -111,7 +111,77 @@ describe('events', () => {
       assert.equal((await api.get(EVENTS)).status, 401);
     });
 
-    it('detail: 200, unknown 404, malformed id 422', async () => {
+    it('filters by from date: only events starting on or after the given date', async () => {
+      const { x, clubId } = await standardClub();
+      const reader = await registerUser('reader2@example.com');
+      await createEvent(x, clubId, { title: 'Near', startsAt: inDays(1), endsAt: inDays(1, 2) });
+      await createEvent(x, clubId, { title: 'Far', startsAt: inDays(10), endsAt: inDays(10, 2) });
+      const from = encodeURIComponent(inDays(5));
+      const res = await api.get(`${EVENTS}?from=${from}`).set(bearer(reader.accessToken));
+      assert.equal(res.status, 200);
+      assert.equal(res.body.data.length, 1);
+      assert.equal(res.body.data[0].title, 'Far');
+    });
+
+    it('status filter: cancelled events are hidden by default and visible when requested', async () => {
+      const { x, clubId } = await standardClub();
+      const eventId = await createEvent(x, clubId, { title: 'Ghost event' });
+      await api.delete(`${EVENTS}/${eventId}`).set(bearer(x.accessToken));
+      const reader = await registerUser('reader3@example.com');
+      const defaults = await api.get(EVENTS).set(bearer(reader.accessToken));
+      assert.equal(defaults.body.data.length, 0); // cancelled hidden by default
+      const cancelled = await api.get(`${EVENTS}?status=cancelled`).set(bearer(reader.accessToken));
+      assert.equal(cancelled.body.data.length, 1);
+      assert.equal(cancelled.body.data[0].status, 'cancelled');
+    });
+
+    it('event DTO shape is complete and seatVersion is never exposed', async () => {
+      const { x, clubId } = await standardClub();
+      const eventId = await createEvent(x, clubId, { capacity: 10 });
+      const res = await api.get(`${EVENTS}/${eventId}`).set(bearer(x.accessToken));
+      assert.equal(res.status, 200);
+      const event = res.body.data;
+      assert.deepEqual(Object.keys(event).sort(), [
+        'capacity', 'clubId', 'confirmedCount', 'createdAt', 'description', 'endsAt',
+        'id', 'location', 'seatsLeft', 'startsAt', 'status', 'title',
+      ]);
+      assert.equal(event.seatsLeft, 10);
+      assert.equal(event.confirmedCount, 0);
+      assert.ok(!res.text.includes('seatVersion'));
+    });
+
+    it('pagination page 2 returns correct slice', async () => {
+      const { x, clubId } = await standardClub();
+      const eventIds: string[] = [];
+      for (let i = 1; i <= 3; i++) {
+        eventIds.push(
+          await createEvent(x, clubId, {
+            title: `Event ${i}`,
+            startsAt: inDays(i),
+            endsAt: inDays(i, 2),
+          }),
+        );
+      }
+      const reader = await registerUser('reader4@example.com');
+      const page1 = await api.get(`${EVENTS}?page=1&limit=2`).set(bearer(reader.accessToken));
+      const page2 = await api.get(`${EVENTS}?page=2&limit=2`).set(bearer(reader.accessToken));
+      assert.equal(page1.status, 200);
+      assert.equal(page2.status, 200);
+      const pageIds = [
+        ...page1.body.data.map((event: { id: string }) => event.id),
+        ...page2.body.data.map((event: { id: string }) => event.id),
+      ];
+      assert.deepEqual(pageIds.slice(0, 2), eventIds.slice(0, 2));
+      assert.deepEqual(pageIds.slice(2), eventIds.slice(2));
+      assert.equal(new Set(pageIds).size, eventIds.length);
+      assert.equal(page1.body.data.length, 2);
+      assert.equal(page2.body.data.length, 1);
+      assert.deepEqual(page2.body.meta, { page: 2, limit: 2, total: 3, totalPages: 2 });
+    });
+  });
+
+  describe('detail: 200, unknown 404, malformed id 422', () => {
+    it('detail returns 200, 404 for unknown, 422 for bad id', async () => {
       const { x, clubId } = await standardClub();
       const eventId = await createEvent(x, clubId);
       assert.equal((await api.get(`${EVENTS}/${eventId}`).set(bearer(x.accessToken))).status, 200);
@@ -166,6 +236,44 @@ describe('events', () => {
       assert.equal(res.body.error.code, 'EVENT_CLOSED');
       const edit = await api.patch(`${EVENTS}/${eventId}`).set(bearer(x.accessToken)).send({ title: 'X y z' });
       assert.equal(edit.status, 409);
+    });
+
+    it('update validates date consistency: endsAt must remain after startsAt (409)', async () => {
+      const { x, clubId } = await standardClub();
+      const eventId = await createEvent(x, clubId, {
+        startsAt: inDays(2), endsAt: inDays(2, 4),
+      });
+      // Try to set endsAt before the existing startsAt
+      const res = await api.patch(`${EVENTS}/${eventId}`)
+        .set(bearer(x.accessToken))
+        .send({ endsAt: inDays(1) }); // before startsAt=inDays(2)
+      assert.equal(res.status, 409);
+    });
+
+    it('capacity raised to null (unlimited) promotes all waitlisted', async () => {
+      const { x, clubId } = await standardClub();
+      const eventId = await createEvent(x, clubId, { capacity: 1 });
+      const [p, w1, w2] = await attendees('wu', 3);
+      for (const s of [p!, w1!, w2!]) await registerFor(s, eventId);
+      const res = await api.patch(`${EVENTS}/${eventId}`)
+        .set(bearer(x.accessToken))
+        .send({ capacity: null });
+      assert.equal(res.status, 200);
+      const state = await seatState(eventId);
+      assert.equal(state.confirmed, 3);
+      assert.equal(state.waitlistAttendees.length, 0);
+    });
+
+    it('cancelling unknown event: 404; cancelling someone else\'s event: 403', async () => {
+      const a = await standardClub('ca');
+      const b = await standardClub('cb');
+      const eventId = await createEvent(a.x, a.clubId);
+      assert.equal(
+        (await api.delete(`${EVENTS}/${MISSING_ID}`).set(bearer(a.x.accessToken))).status, 404,
+      );
+      assert.equal(
+        (await api.delete(`${EVENTS}/${eventId}`).set(bearer(b.x.accessToken))).status, 403,
+      );
     });
   });
 });
