@@ -20,6 +20,7 @@ dependencies:
   flutter_secure_storage: ^9.2.4 # tokens in Keystore / Keychain (F6)
   shared_preferences: ^2.5.6 # device cache for the events list (F9) + QR outbox
   mobile_scanner: ^5.2.3 # camera QR scanning (Member 4)
+  qr_flutter: ^4.1.0 # draws the ticket QR code (Member 3)
   uuid: ^4.6.0 # UUID v4 idempotency keys, one per scan (Member 4)
 
 dev_dependencies:

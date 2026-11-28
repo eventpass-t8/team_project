@@ -13,6 +13,7 @@ abstract final class AppRoutes {
 
   // Pages opened on top of the tabs.
   static String event(String eventId) => '/events/$eventId';
+  static String ticketQr(String ticketId) => '/tickets/$ticketId/qr';
   static String editEvent(String eventId) => '/events/$eventId/edit';
   static String club(String clubId) => '/clubs/$clubId';
   static String newEvent(String clubId) => '/clubs/$clubId/new-event';

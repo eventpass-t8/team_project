@@ -20,8 +20,11 @@ import '../../features/events/presentation/pages/event_detail_page.dart';
 import '../../features/events/presentation/pages/event_form_page.dart';
 import '../../features/events/presentation/pages/events_list_page.dart';
 import '../../features/tickets/presentation/bloc/my_tickets_bloc.dart';
+import '../../features/tickets/domain/entities/ticket.dart';
 import '../../features/tickets/presentation/cubit/registration_cubit.dart';
+import '../../features/tickets/presentation/cubit/ticket_qr_cubit.dart';
 import '../../features/tickets/presentation/pages/my_tickets_page.dart';
+import '../../features/tickets/presentation/pages/ticket_qr_page.dart';
 import '../di/injection.dart';
 import 'home_shell.dart';
 import 'routes.dart';
@@ -52,6 +55,7 @@ String? authRedirect(AuthState state, String location) {
 ///   pushed on top of the tabs
 ///     /events/:eventId            details + register (EventDetailCubit, RegistrationCubit)
 ///     /events/:eventId/edit       edit form          (EventFormCubit)
+///     /tickets/:ticketId/qr       QR code to show    (TicketQrCubit)
 ///     /clubs/:clubId              club + its events  (ClubCubit, EventsBloc)
 ///     /clubs/:clubId/new-event    create form        (EventFormCubit)
 ///     /check-in                   QR scanner         (CheckInBloc, Member 4)
@@ -115,6 +119,19 @@ GoRouter createRouter(AuthBloc authBloc) {
           create: (_) => sl<CheckInBloc>()..add(const CheckInStarted()),
           child: const CheckInScanPage(),
         ),
+      ),
+      GoRoute(
+        path: '/tickets/:ticketId/qr',
+        builder: (context, state) {
+          final ticketId = state.pathParameters['ticketId']!;
+          return BlocProvider(
+            create: (_) => sl<TicketQrCubit>()..load(ticketId),
+            child: TicketQrPage(
+              ticketId: ticketId,
+              ticket: state.extra is Ticket ? state.extra! as Ticket : null,
+            ),
+          );
+        },
       ),
       GoRoute(
         path: '/events/:eventId',

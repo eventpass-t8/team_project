@@ -4,10 +4,12 @@ import 'package:eventpass/core/pagination/paginated.dart';
 import 'package:eventpass/core/result/result.dart';
 import 'package:eventpass/features/events/data/datasources/events_remote_data_source.dart';
 import 'package:eventpass/features/events/data/models/campus_event_model.dart';
+import 'package:eventpass/features/tickets/data/datasources/ticket_qr_local_data_source.dart';
 import 'package:eventpass/features/tickets/data/datasources/tickets_remote_data_source.dart';
 import 'package:eventpass/features/tickets/data/models/ticket_model.dart';
 import 'package:eventpass/features/tickets/data/repositories/tickets_repository_impl.dart';
 import 'package:eventpass/features/tickets/domain/entities/ticket.dart';
+import 'package:eventpass/features/tickets/domain/entities/ticket_qr.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
@@ -18,15 +20,48 @@ class MockTicketsRemote extends Mock implements TicketsRemoteDataSource {}
 
 class MockEventsRemote extends Mock implements EventsRemoteDataSource {}
 
+class MockQrCache extends Mock implements TicketQrLocalDataSource {}
+
+DioException _dioError({int? status, String? code}) {
+  final options = RequestOptions(path: '/tickets/t1/qr');
+  return DioException(
+    requestOptions: options,
+    type: status == null
+        ? DioExceptionType.connectionError
+        : DioExceptionType.badResponse,
+    response: status == null
+        ? null
+        : Response(
+            requestOptions: options,
+            statusCode: status,
+            data: {
+              'error': {'code': code, 'message': 'Rejected'},
+            },
+          ),
+  );
+}
+
 void main() {
   late MockTicketsRemote tickets;
   late MockEventsRemote events;
+  late MockQrCache qrCache;
   late TicketsRepositoryImpl repository;
+  final now = DateTime.utc(2026, 12, 1, 18);
+
+  setUpAll(() => registerFallbackValue(DateTime(2026)));
 
   setUp(() {
     tickets = MockTicketsRemote();
     events = MockEventsRemote();
-    repository = TicketsRepositoryImpl(tickets: tickets, events: events);
+    qrCache = MockQrCache();
+    when(() => qrCache.save(any(), any(), any())).thenAnswer((_) async {});
+    when(() => qrCache.delete(any())).thenAnswer((_) async {});
+    repository = TicketsRepositoryImpl(
+      tickets: tickets,
+      events: events,
+      qrCache: qrCache,
+      now: () => now,
+    );
   });
 
   test(
@@ -125,4 +160,86 @@ void main() {
       );
     },
   );
+
+  group('QR code (network first, saved copy only offline)', () {
+    test('online: the code of the server is returned and saved', () async {
+      when(() => tickets.fetchQrToken('t1')).thenAnswer((_) async => 'jwt-1');
+
+      final result = await repository.getTicketQr('t1');
+
+      expect((result as Ok<TicketQr>).value, const TicketQr(token: 'jwt-1'));
+      verify(() => qrCache.save('t1', 'jwt-1', now)).called(1);
+    });
+
+    test('offline with a saved code: the saved copy is returned', () async {
+      final savedAt = DateTime(2026, 11, 30, 9);
+      when(() => tickets.fetchQrToken('t1')).thenThrow(_dioError());
+      when(
+        () => qrCache.read('t1'),
+      ).thenAnswer((_) async => (token: 'jwt-old', savedAt: savedAt));
+
+      final result = await repository.getTicketQr('t1');
+
+      final qr = (result as Ok<TicketQr>).value;
+      expect(qr, TicketQr(token: 'jwt-old', savedAt: savedAt));
+      expect(qr.isSavedCopy, isTrue);
+    });
+
+    test('offline and nothing saved: NetworkFailure', () async {
+      when(() => tickets.fetchQrToken('t1')).thenThrow(_dioError());
+      when(() => qrCache.read('t1')).thenAnswer((_) async => null);
+
+      final result = await repository.getTicketQr('t1');
+
+      expect((result as Err).failure, isA<NetworkFailure>());
+    });
+
+    test('a corrupt saved code counts as nothing saved', () async {
+      when(() => tickets.fetchQrToken('t1')).thenThrow(_dioError());
+      when(() => qrCache.read('t1')).thenThrow(const FormatException());
+
+      final result = await repository.getTicketQr('t1');
+
+      expect((result as Err).failure, isA<NetworkFailure>());
+    });
+
+    test(
+      '409 TICKET_NOT_CONFIRMED wins over the saved copy and deletes it',
+      () async {
+        when(() => tickets.fetchQrToken('t1')).thenThrow(
+          _dioError(status: 409, code: ApiErrorCodes.ticketNotConfirmed),
+        );
+
+        final result = await repository.getTicketQr('t1');
+
+        final failure = (result as Err).failure as ApiFailure;
+        expect(failure.code, ApiErrorCodes.ticketNotConfirmed);
+        verify(() => qrCache.delete('t1')).called(1);
+        verifyNever(() => qrCache.read(any()));
+      },
+    );
+
+    test(
+      'a saved code that cannot be written does not fail the call',
+      () async {
+        when(() => tickets.fetchQrToken('t1')).thenAnswer((_) async => 'jwt-1');
+        when(
+          () => qrCache.save(any(), any(), any()),
+        ).thenThrow(Exception('storage locked'));
+
+        final result = await repository.getTicketQr('t1');
+
+        expect(result, isA<Ok<TicketQr>>());
+      },
+    );
+
+    test('cancelling a ticket forgets its saved QR code', () async {
+      when(() => tickets.cancel('t1')).thenAnswer((_) async {});
+
+      final result = await repository.cancelTicket('t1');
+
+      expect(result, isA<Ok<void>>());
+      verify(() => qrCache.delete('t1')).called(1);
+    });
+  });
 }

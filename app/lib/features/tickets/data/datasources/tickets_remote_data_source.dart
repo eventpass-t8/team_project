@@ -41,4 +41,14 @@ class TicketsRemoteDataSource {
   Future<void> cancel(String ticketId) async {
     await _dio.delete<void>('/tickets/$ticketId');
   }
+
+  /// Member 4's endpoint: `{ data: { qrToken } }`, only for my confirmed
+  /// ticket (409 TICKET_NOT_CONFIRMED otherwise).
+  Future<String> fetchQrToken(String ticketId) async {
+    final response = await _dio.get<Map<String, dynamic>>(
+      '/tickets/$ticketId/qr',
+    );
+    final data = response.data!['data'] as Map<String, dynamic>;
+    return data['qrToken'] as String;
+  }
 }
