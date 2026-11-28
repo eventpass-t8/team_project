@@ -102,16 +102,16 @@ dont l'`id` n'est pas celui du billet est ignoré de la même façon.
 | Paramètre | `eventId` (query) |
 | Type | identifiant MongoDB (24 caractères hexadécimaux) |
 | Obligatoire ? | non, optionnel |
-| Statut | proposé, à confirmer |
+| Statut | **déjà fourni par l'API** (PR #16 de Jonathan) |
 
 **À quoi il sert :** sur la page d'un événement, afficher « You are
 registered » (ou « waiting list, position N ») dès l'ouverture, au lieu du
 bouton Register.
 
 **Ce que l'appli fait aujourd'hui :** elle envoie déjà `eventId` dans la
-requête, mais comme **simple indice**. Aujourd'hui le schéma
-`listTicketsSchema` ne déclare pas ce paramètre et Zod l'ignore : l'API
-renvoie donc tous mes billets. L'appli **vérifie elle-même `ticket.eventId`**
+requête, mais comme **simple indice**. Depuis la PR #16,
+l'API filtre réellement sur ce paramètre (avant, `listTicketsSchema` ne le
+déclarait pas et Zod l'ignorait). L'appli **vérifie elle-même `ticket.eventId`**
 dans la réponse. Si elle ne trouve rien, elle garde le bouton Register et ne
 dit jamais « pas inscrit » (ce n'est pas grave : s'inscrire deux fois renvoie
 le billet existant, réponse 200). Une fois le filtre ajouté côté API, la
@@ -207,7 +207,7 @@ de détail quand ils sont présents et restent dans la copie hors ligne. Il n'y 
 | # | Élément | Statut | Côté appli |
 |---|---------|--------|------------|
 | 1 | `event` complet dans les billets | proposé, à confirmer | prêt, repli : chargement séparé |
-| 2 | filtre `?eventId=` sur `/tickets/me` | proposé, à confirmer | prêt, repli : vérification côté appli |
+| 2 | filtre `?eventId=` sur `/tickets/me` | **fourni (PR #16)** | prêt ; l'appli garde sa vérification de `ticket.eventId` |
 | 3 | `posterUrl`, `guests`, `dressCode`, `category` | proposé, décision d'équipe | prêt, repli : masqués |
 
 Une question, ou un nom de champ à changer ? Dis-le-moi avant de coder, et

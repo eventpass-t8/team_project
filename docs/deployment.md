@@ -1,7 +1,19 @@
 # Deployment (A14) and release (F14)
 
-Status: **prepared, not deployed.** Nothing below has been run against Atlas or
-a hosting platform; each step needs the team lead's go-ahead.
+Status: **demo environment deployed from `develop`** (28 Nov 2026); the
+release (`main`, tag `v1.0.0` with the APK) is still to do.
+
+| Part | Where | Notes |
+|------|-------|-------|
+| API | Render web service `yorpass-api`, https://yorpass-api.onrender.com | branch `develop`, root `api`, `npm ci` / `npm start`, health check `/health`, free plan (sleeps after 15 min) |
+| Database | MongoDB Atlas M0, cluster `eventpass`, AWS Paris | replica set; dedicated database user with read/write only; IP access list `0.0.0.0/0` (the free Render plan has no fixed IP) |
+| Web app | Netlify, https://yorpass.netlify.app | static `flutter build web` output; the API's `CORS_ORIGIN` is set to this origin only |
+| Demo data | created through the public API | accounts `student@eventpass.test` and `organizer@eventpass.test` (password in the README), one club, 25 events; the admin account has a separate secret password kept by the team |
+
+Secrets (database URI, `JWT_ACCESS_SECRET`, a production
+`QR_SIGNING_PRIVATE_KEY` generated for this deployment) exist only in the
+Render environment, never in the repository. The sections below describe the
+general procedure.
 
 ## 1. API on a hosting platform (Render, Railway, Fly.io, ...)
 
