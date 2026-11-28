@@ -1,0 +1,128 @@
+import 'package:dio/dio.dart';
+import 'package:eventpass/core/error/failure.dart';
+import 'package:eventpass/core/pagination/paginated.dart';
+import 'package:eventpass/core/result/result.dart';
+import 'package:eventpass/features/events/data/datasources/events_remote_data_source.dart';
+import 'package:eventpass/features/events/data/models/campus_event_model.dart';
+import 'package:eventpass/features/tickets/data/datasources/tickets_remote_data_source.dart';
+import 'package:eventpass/features/tickets/data/models/ticket_model.dart';
+import 'package:eventpass/features/tickets/data/repositories/tickets_repository_impl.dart';
+import 'package:eventpass/features/tickets/domain/entities/ticket.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
+
+import '../events/events_fixtures.dart';
+import 'tickets_fixtures.dart';
+
+class MockTicketsRemote extends Mock implements TicketsRemoteDataSource {}
+
+class MockEventsRemote extends Mock implements EventsRemoteDataSource {}
+
+void main() {
+  late MockTicketsRemote tickets;
+  late MockEventsRemote events;
+  late TicketsRepositoryImpl repository;
+
+  setUp(() {
+    tickets = MockTicketsRemote();
+    events = MockEventsRemote();
+    repository = TicketsRepositoryImpl(tickets: tickets, events: events);
+  });
+
+  test(
+    'each distinct event is loaded ONCE and attached to its tickets',
+    () async {
+      when(() => tickets.fetchMyTickets(page: 1)).thenAnswer(
+        (_) async => Paginated(
+          items: [
+            TicketModel.fromJson(ticketJson('t1', eventId: 'e1')),
+            TicketModel.fromJson(ticketJson('t2', eventId: 'e2')),
+            TicketModel.fromJson(ticketJson('t3', eventId: 'e1')),
+          ],
+          page: 1,
+          totalPages: 1,
+          total: 3,
+        ),
+      );
+      when(() => events.fetchEvent(any())).thenAnswer(
+        (i) async => CampusEventModel.fromJson(
+          eventJson(i.positionalArguments.first as String),
+        ),
+      );
+
+      final result = await repository.getMyTickets(page: 1);
+
+      final list = (result as Ok<Paginated<Ticket>>).value.items;
+      expect(list.map((t) => t.event?.id), ['e1', 'e2', 'e1']);
+      verify(() => events.fetchEvent('e1')).called(1);
+      verify(() => events.fetchEvent('e2')).called(1);
+    },
+  );
+
+  test('an event that fails to load does not fail the page', () async {
+    when(() => tickets.fetchMyTickets(page: 1)).thenAnswer(
+      (_) async => Paginated(
+        items: [TicketModel.fromJson(ticketJson('t1', eventId: 'gone'))],
+        page: 1,
+        totalPages: 1,
+        total: 1,
+      ),
+    );
+    when(() => events.fetchEvent('gone')).thenThrow(Exception('404'));
+
+    final result = await repository.getMyTickets(page: 1);
+
+    final ticket = (result as Ok<Paginated<Ticket>>).value.items.single;
+    expect(ticket.id, 't1');
+    expect(ticket.event, isNull);
+  });
+
+  test('an event already embedded by the API is not fetched again', () async {
+    final json = ticketJson('t1', eventId: 'e1')..['event'] = eventJson('e1');
+    when(() => tickets.fetchMyTickets(page: 1)).thenAnswer(
+      (_) async => Paginated(
+        items: [TicketModel.fromJson(json)],
+        page: 1,
+        totalPages: 1,
+        total: 1,
+      ),
+    );
+
+    final result = await repository.getMyTickets(page: 1);
+
+    expect(
+      (result as Ok<Paginated<Ticket>>).value.items.single.event?.id,
+      'e1',
+    );
+    verifyNever(() => events.fetchEvent(any()));
+  });
+
+  test(
+    'a 409 on cancel becomes a ServerFailure with the API message',
+    () async {
+      final options = RequestOptions(path: '/tickets/t1');
+      when(() => tickets.cancel('t1')).thenThrow(
+        DioException(
+          requestOptions: options,
+          response: Response(
+            requestOptions: options,
+            statusCode: 409,
+            data: {
+              'error': {
+                'code': 'TICKET_ALREADY_USED',
+                'message': 'This ticket was already used',
+              },
+            },
+          ),
+        ),
+      );
+
+      final result = await repository.cancelTicket('t1');
+
+      expect(
+        (result as Err).failure,
+        const ServerFailure('This ticket was already used'),
+      );
+    },
+  );
+}

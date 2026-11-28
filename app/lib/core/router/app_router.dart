@@ -19,6 +19,9 @@ import '../../features/events/presentation/cubit/event_form_cubit.dart';
 import '../../features/events/presentation/pages/event_detail_page.dart';
 import '../../features/events/presentation/pages/event_form_page.dart';
 import '../../features/events/presentation/pages/events_list_page.dart';
+import '../../features/tickets/presentation/bloc/my_tickets_bloc.dart';
+import '../../features/tickets/presentation/cubit/registration_cubit.dart';
+import '../../features/tickets/presentation/pages/my_tickets_page.dart';
 import '../di/injection.dart';
 import 'home_shell.dart';
 import 'routes.dart';
@@ -44,9 +47,10 @@ String? authRedirect(AuthState state, String location) {
 ///   /splash, /login, /register                     (signed out)
 ///   HomeShell (bottom bar)
 ///     /home     events list       (EventsBloc)
+///     /tickets  my tickets        (MyTicketsBloc)
 ///     /clubs    my clubs          (MyClubsCubit)
 ///   pushed on top of the tabs
-///     /events/:eventId            details            (EventDetailCubit)
+///     /events/:eventId            details + register (EventDetailCubit, RegistrationCubit)
 ///     /events/:eventId/edit       edit form          (EventFormCubit)
 ///     /clubs/:clubId              club + its events  (ClubCubit, EventsBloc)
 ///     /clubs/:clubId/new-event    create form        (EventFormCubit)
@@ -89,6 +93,13 @@ GoRouter createRouter(AuthBloc authBloc) {
             ),
           ),
           GoRoute(
+            path: AppRoutes.tickets,
+            builder: (context, state) => BlocProvider(
+              create: (_) => sl<MyTicketsBloc>()..add(const MyTicketsStarted()),
+              child: const MyTicketsPage(),
+            ),
+          ),
+          GoRoute(
             path: AppRoutes.clubs,
             builder: (context, state) => BlocProvider(
               create: (_) => sl<MyClubsCubit>()..load(),
@@ -109,8 +120,13 @@ GoRouter createRouter(AuthBloc authBloc) {
         path: '/events/:eventId',
         builder: (context, state) {
           final eventId = state.pathParameters['eventId']!;
-          return BlocProvider(
-            create: (_) => sl<EventDetailCubit>()..load(eventId),
+          return MultiBlocProvider(
+            providers: [
+              BlocProvider(
+                create: (_) => sl<EventDetailCubit>()..load(eventId),
+              ),
+              BlocProvider(create: (_) => sl<RegistrationCubit>()),
+            ],
             child: EventDetailPage(eventId: eventId),
           );
         },

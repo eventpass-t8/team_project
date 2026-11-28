@@ -4,14 +4,15 @@ import 'package:go_router/go_router.dart';
 import 'routes.dart';
 
 /// The signed-in frame: the current tab and the bottom navigation bar.
-/// Switching tab rebuilds the tab's page, so its data is reloaded.
+/// Switching tab rebuilds the tab's page, so its data is reloaded (a ticket
+/// registered on the events tab is in "My tickets" right away).
 class HomeShell extends StatelessWidget {
   const HomeShell({super.key, required this.location, required this.child});
 
   final String location;
   final Widget child;
 
-  static const _tabs = [AppRoutes.home, AppRoutes.clubs];
+  static const _tabs = [AppRoutes.home, AppRoutes.tickets, AppRoutes.clubs];
 
   int get _index {
     final index = _tabs.indexWhere(location.startsWith);
@@ -30,6 +31,11 @@ class HomeShell extends StatelessWidget {
             icon: Icon(Icons.event_outlined),
             selectedIcon: Icon(Icons.event),
             label: 'Events',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.confirmation_number_outlined),
+            selectedIcon: Icon(Icons.confirmation_number),
+            label: 'My tickets',
           ),
           NavigationDestination(
             icon: Icon(Icons.groups_outlined),
