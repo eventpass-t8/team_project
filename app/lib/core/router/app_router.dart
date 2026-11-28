@@ -23,6 +23,9 @@ import '../../features/events/presentation/pages/event_detail_page.dart';
 import '../../features/events/presentation/pages/event_form_page.dart';
 import '../../features/events/presentation/pages/events_list_page.dart';
 import '../../features/tickets/presentation/bloc/my_tickets_bloc.dart';
+import '../../features/settings/presentation/pages/profile_page.dart';
+import '../../features/splash/presentation/cubit/splash_cubit.dart';
+import '../../features/splash/presentation/pages/splash_page.dart';
 import '../../features/tickets/domain/entities/ticket.dart';
 import '../../features/tickets/presentation/cubit/registration_cubit.dart';
 import '../../features/tickets/presentation/cubit/ticket_qr_cubit.dart';
@@ -31,12 +34,20 @@ import '../../features/tickets/presentation/pages/ticket_qr_page.dart';
 import '../di/injection.dart';
 import 'home_shell.dart';
 import 'routes.dart';
+import 'splash_gate.dart';
 
 export 'routes.dart';
 
 /// The route guard (F5): ONE pure function decides who can see what.
 /// Pure so it can be unit-tested without widgets (test/core/router).
-String? authRedirect(AuthState state, String location) {
+/// [splashFinished]: the splash stays until its minimum time is over (or it
+/// was tapped), whatever the session; then the usual rules apply.
+String? authRedirect(
+  AuthState state,
+  String location, {
+  bool splashFinished = true,
+}) {
+  if (location == AppRoutes.splash && !splashFinished) return null;
   final onAuthPage =
       location == AppRoutes.login || location == AppRoutes.register;
   return switch (state) {
@@ -55,6 +66,7 @@ String? authRedirect(AuthState state, String location) {
 ///     /home     events list       (EventsBloc)
 ///     /tickets  my tickets        (MyTicketsBloc)
 ///     /clubs    my clubs          (MyClubsCubit)
+///     /profile  me, theme, sign out (ThemeCubit, AuthBloc)
 ///   pushed on top of the tabs
 ///     /events/:eventId            details + register (EventDetailCubit, RegistrationCubit)
 ///     /events/:eventId/edit       edit form          (EventFormCubit)
@@ -65,18 +77,28 @@ String? authRedirect(AuthState state, String location) {
 ///     /events/:eventId/check-in   QR scanner         (CheckInBloc, Member 4)
 ///
 /// Every bloc/cubit is page-scoped: created by its route, closed with it.
-GoRouter createRouter(AuthBloc authBloc) {
+GoRouter createRouter(AuthBloc authBloc, {SplashGate? splashGate}) {
+  final gate = splashGate ?? SplashGate(finished: true);
   return GoRouter(
     initialLocation: AppRoutes.splash,
-    // Re-run `redirect` every time the auth state changes.
-    refreshListenable: _StreamListenable(authBloc.stream),
-    redirect: (context, state) =>
-        authRedirect(authBloc.state, state.matchedLocation),
+    // Re-run `redirect` when the auth state changes AND when the splash
+    // minimum time is over.
+    refreshListenable: Listenable.merge([
+      _StreamListenable(authBloc.stream),
+      gate,
+    ]),
+    redirect: (context, state) => authRedirect(
+      authBloc.state,
+      state.matchedLocation,
+      splashFinished: gate.finished,
+    ),
     routes: [
       GoRoute(
         path: AppRoutes.splash,
-        builder: (context, state) =>
-            const Scaffold(body: Center(child: CircularProgressIndicator())),
+        builder: (context, state) => BlocProvider(
+          create: (_) => sl<SplashCubit>(),
+          child: SplashPage(gate: gate),
+        ),
       ),
       GoRoute(
         path: AppRoutes.login,
@@ -111,6 +133,10 @@ GoRouter createRouter(AuthBloc authBloc) {
               child: const MyClubsPage(),
             ),
           ),
+          GoRoute(
+            path: AppRoutes.profile,
+            builder: (context, state) => const ProfilePage(),
+          ),
         ],
       ),
       GoRoute(
@@ -122,6 +148,10 @@ GoRouter createRouter(AuthBloc authBloc) {
             child: TicketQrPage(
               ticketId: ticketId,
               ticket: state.extra is Ticket ? state.extra! as Ticket : null,
+              holderName: switch (authBloc.state) {
+                Authenticated(:final user) => user.name,
+                _ => null,
+              },
             ),
           );
         },

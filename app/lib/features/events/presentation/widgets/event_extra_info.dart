@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../domain/entities/campus_event.dart';
+import '../../../../core/widgets/app_icon.dart';
 
 /// The optional parts of an event (poster, category, dress code, guests).
 /// The API does not send them yet (proposed to Member 2): every part that is
@@ -44,10 +45,10 @@ class EventExtraInfo extends StatelessWidget {
     final theme = Theme.of(context);
     final rows = <Widget>[
       if (event.dressCode case final dressCode?)
-        _Row(icon: Icons.checkroom, label: 'Dress code', value: dressCode),
+        _Row(icon: AppIcons.tShirt, label: 'Dress code', value: dressCode),
       if (event.guests.isNotEmpty)
         _Row(
-          icon: Icons.mic_external_on_outlined,
+          icon: AppIcons.microphone,
           label: event.guests.length == 1 ? 'Guest' : 'Guests',
           value: event.guests.join(', '),
         ),
@@ -76,7 +77,7 @@ class EventCategoryChip extends StatelessWidget {
     return Align(
       alignment: Alignment.centerLeft,
       child: Chip(
-        avatar: const Icon(Icons.local_offer_outlined, size: 18),
+        avatar: const AppIcon(AppIcons.tag, size: 18),
         label: Text(category),
         visualDensity: VisualDensity.compact,
       ),
@@ -87,7 +88,7 @@ class EventCategoryChip extends StatelessWidget {
 class _Row extends StatelessWidget {
   const _Row({required this.icon, required this.label, required this.value});
 
-  final IconData icon;
+  final AppIconData icon;
   final String label;
   final String value;
 
@@ -99,7 +100,7 @@ class _Row extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, color: theme.colorScheme.primary),
+          AppIcon(icon, color: theme.colorScheme.primary),
           const SizedBox(width: 12),
           SizedBox(
             width: 64,

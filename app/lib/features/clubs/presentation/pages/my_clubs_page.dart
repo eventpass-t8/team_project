@@ -6,6 +6,7 @@ import '../../../../core/router/routes.dart';
 import '../../../../core/widgets/state_views.dart';
 import '../../domain/entities/club.dart';
 import '../cubit/my_clubs_cubit.dart';
+import '../../../../core/widgets/app_icon.dart';
 
 /// "My clubs" tab: the clubs where I am organizer or door staff.
 class MyClubsPage extends StatelessWidget {
@@ -24,7 +25,7 @@ class MyClubsPage extends StatelessWidget {
             onRetry: cubit.load,
           ),
           MyClubsLoaded(clubs: []) => const EmptyView(
-            icon: Icons.groups_outlined,
+            icon: AppIcons.clubs,
             title: 'You are not in a club yet',
             message:
                 'Club organizers and door staff see their clubs here. '
@@ -34,7 +35,12 @@ class MyClubsPage extends StatelessWidget {
             onRefresh: cubit.load,
             child: ListView.separated(
               physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.all(16),
+              padding: EdgeInsets.fromLTRB(
+                16,
+                16,
+                16,
+                16 + MediaQuery.paddingOf(context).bottom,
+              ),
               itemCount: clubs.length,
               separatorBuilder: (_, _) => const SizedBox(height: 8),
               itemBuilder: (context, index) => _ClubTile(club: clubs[index]),

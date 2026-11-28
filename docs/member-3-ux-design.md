@@ -18,7 +18,8 @@ at a time:
 | Dashboard screen + end-to-end contract test | #10 | merged |
 | Scanner opened from the event (organizer, staff) + My tickets offline | #11 | merged |
 | Expected data: tolerant `ticket.event`, "already registered", optional event fields | #12 | in review |
-| Event details: places refreshed after registering, "This event is over", opens offline from a list | next | in review |
+| Event details: places refreshed after registering, "This event is over", opens offline from a list | #13 | in review |
+| YorPass design: themes, icons, splash, Home "This week", ticket, Profile tab | next | in review |
 
 ## 1. User journeys
 
@@ -42,8 +43,8 @@ be an attendee everywhere and an organizer of one club.
             └────┬─────┘               └────┬────┘   └───────────┘
                  │ signed in                │ signed in
                  ▼                          ▼
-  ┌──────────────────────── HomeShell (bottom bar) ────────────────────────┐
-  │  /home  Events          /tickets  My tickets       /clubs  My clubs    │
+  ┌───────────────── HomeShell (floating bar, 4 tabs) ─────────────────────┐
+  │  /home  Home       /tickets  Tickets     /clubs  Clubs   /profile  Profile │
   └────┬────────────────────────┬───────────────────────────┬──────────────┘
        │ tap event              │ tap ticket                │ tap club
        ▼                        ▼                           ▼
@@ -114,6 +115,8 @@ views: `core/widgets/state_views.dart`.
 | Ticket QR | `TicketQrCubit` | `load(ticketId)` | Loading / Loaded(qr) / Failure (`isNotConfirmed`) | network first, **saved copy in secure storage** when offline |
 | Event form | `EventFormCubit` | `startCreate`, `startEdit`, `submit(draft)` | Loading / LoadFailure / Ready(initial, isSubmitting, failure) / Saved | client validation + **422 field errors under the fields** (F10) |
 | Dashboard | `DashboardCubit` | `load(eventId)` | Loading / Loaded(dashboard, refreshFailure) / Failure | figures computed by one MongoDB aggregation (API) |
+| Theme | `ThemeCubit` (one for the app) | `load()`, `select(preference)` | `ThemePreference` system / light / dark | applied at once, saved with shared_preferences |
+| Splash | `SplashCubit` | `start`, `rotate`, `onAuthenticated` | message + next event title | clock, randomness and duration injected; no network (device cache) |
 
 Bloc or Cubit? A **Bloc** when the transformer matters (search, paging,
 concurrent cancellations); a **Cubit** for a single action (F2).
@@ -151,6 +154,33 @@ core           shared Dio (Bearer + queued refresh), Result/Failure, get_it root
   same phone never sees them).
 - The QR code is always black on white with a quiet zone (readable by the
   scanner in dark mode) and has a screen-reader label.
+
+## 6 bis. Visual design (YorPass)
+
+The app is named **YorPass** (the Dart package keeps its technical name
+`eventpass`). Mood: concerts at night, deep dark background with soft pink
+and purple glows, big photos, very rounded cards, pink-to-purple gradient on
+the main actions. Light and dark themes, System by default (Profile tab or the
+theme button on Home).
+
+| Piece | Where | Rule |
+|-------|-------|------|
+| Palette | `core/theme/app_colors.dart` | the ONLY file with brand colours; provisional values marked `PROVISIONAL`; every text pair tested at 4.5:1 or more |
+| Themes | `core/theme/app_theme.dart` | light + dark from the palette, Poppins bundled, 52 px buttons, radii 16 to 24 |
+| Background | `core/theme/app_background.dart` | two static glows; drawn under every page by the page transition |
+| Icons | `core/widgets/app_icon.dart`, `assets/icons/` | official Phosphor SVG (MIT); regular at rest, filled + gradient for the active tab |
+| Motion | `core/widgets/motion.dart`, `core/theme/app_spacing.dart` | 150 to 300 ms; cards grow on hover and sink on press, lists appear in a cascade, the event picture flies to the details (Hero), "This week" auto-advances; all of it off when the phone asks to remove animations |
+| Pictures | `assets/images/events/`, `docs/credits.md` | `posterUrl` when the API sends it, otherwise a local photo of a concert in Burkina Faso chosen from the event id (stable), otherwise the gradient |
+| Ticket | `tickets/presentation/pages/ticket_qr_page.dart` | paper ticket (two notches, dashed line), holder name, status in words; the QR stays black on white with its quiet zone in BOTH themes |
+| Splash | `features/splash/` | brand gradient, logo, random sentence every 1.5 s (French phone: French), at least 2.5 s or a tap, then leaves once the session is known |
+
+Screens: Home (logo, greeting, search, "This week" swipeable cards with dots,
+all events as picture cards), event details (big picture, info in gradient
+bubbles, main button fixed at the bottom), Tickets (cards with a thumbnail),
+Clubs, Profile (initials, e-mail, theme, sign out). Not added on purpose
+(absent from the API or out of scope): prices, paid booking, location of the
+user, profile photo, nearby events, maps, calendar, notifications, favourites,
+messages, seats, ticket download. No button does nothing.
 
 ## 7. Requests to other members
 

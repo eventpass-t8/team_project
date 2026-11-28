@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/brand/app_brand.dart';
+import '../../../../core/widgets/app_logo.dart';
+import '../../../../core/widgets/password_field.dart';
 import '../bloc/auth_bloc.dart';
 
 /// Lab appendix A (starter widget). The page never calls the API: it only
@@ -35,7 +38,7 @@ class _LoginPageState extends State<LoginPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Sign in to EventPass')),
+      appBar: AppBar(title: const Text('Sign in to ${AppBrand.name}')),
       // listener: one-off side effects (snackbar). builder: the UI.
       body: BlocConsumer<AuthBloc, AuthState>(
         listenWhen: (previous, current) =>
@@ -53,6 +56,8 @@ class _LoginPageState extends State<LoginPage> {
             child: ListView(
               padding: const EdgeInsets.all(24),
               children: [
+                const Center(child: AppLogo(size: 88)),
+                const SizedBox(height: 32),
                 TextFormField(
                   controller: _email,
                   keyboardType: TextInputType.emailAddress,
@@ -63,10 +68,9 @@ class _LoginPageState extends State<LoginPage> {
                       : 'Enter a valid email',
                 ),
                 const SizedBox(height: 16),
-                TextFormField(
+                PasswordField(
                   controller: _password,
-                  obscureText: true,
-                  decoration: const InputDecoration(labelText: 'Password'),
+                  labelText: 'Password',
                   validator: (value) => value != null && value.isNotEmpty
                       ? null
                       : 'Enter your password',

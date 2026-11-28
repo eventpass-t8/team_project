@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../domain/entities/pending_check_in.dart';
+import '../../../../core/widgets/app_icon.dart';
 
 /// Colour AND text, so a status is readable without relying on colour alone.
 class CheckInStatusChip extends StatelessWidget {
@@ -14,25 +15,25 @@ class CheckInStatusChip extends StatelessWidget {
     final (label, icon, background, foreground) = switch (status) {
       CheckInSyncStatus.pendingSync => (
         'Pending sync',
-        Icons.schedule,
+        AppIcons.clock,
         colors.tertiaryContainer,
         colors.onTertiaryContainer,
       ),
       CheckInSyncStatus.synced => (
         'Synced',
-        Icons.check_circle_outline,
+        AppIcons.check,
         colors.primaryContainer,
         colors.onPrimaryContainer,
       ),
       CheckInSyncStatus.conflict => (
         'Already used',
-        Icons.warning_amber_outlined,
+        AppIcons.warning,
         colors.errorContainer,
         colors.onErrorContainer,
       ),
       CheckInSyncStatus.rejected => (
         'Rejected',
-        Icons.cancel_outlined,
+        AppIcons.cancel,
         colors.errorContainer,
         colors.onErrorContainer,
       ),
@@ -46,7 +47,7 @@ class CheckInStatusChip extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 16, color: foreground),
+          AppIcon(icon, size: 16, color: foreground),
           const SizedBox(width: 4),
           Text(
             label,

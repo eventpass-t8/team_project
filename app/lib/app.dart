@@ -1,8 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import 'core/brand/app_brand.dart';
 import 'core/router/app_router.dart';
+import 'core/router/splash_gate.dart';
+import 'core/theme/app_theme.dart';
 import 'features/auth/presentation/bloc/auth_bloc.dart';
+import 'features/settings/presentation/cubit/theme_cubit.dart';
 
 class EventPassApp extends StatefulWidget {
   const EventPassApp({super.key});
@@ -13,25 +17,29 @@ class EventPassApp extends StatefulWidget {
 
 class _EventPassAppState extends State<EventPassApp> {
   // Created once: rebuilding the router would reset the navigation.
-  late final _router = createRouter(context.read<AuthBloc>());
+  final _splashGate = SplashGate();
+  late final _router = createRouter(
+    context.read<AuthBloc>(),
+    splashGate: _splashGate,
+  );
 
   @override
   void dispose() {
     _router.dispose();
+    _splashGate.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    // System / Light / Dark: chosen on the home page (ThemeCubit).
+    final themeMode = context.watch<ThemeCubit>().state.themeMode;
     return MaterialApp.router(
-      title: 'EventPass',
+      title: AppBrand.name,
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        colorSchemeSeed: const Color(0xFF1F6FEB),
-        inputDecorationTheme: const InputDecorationTheme(
-          border: OutlineInputBorder(),
-        ),
-      ),
+      theme: AppTheme.light(),
+      darkTheme: AppTheme.dark(),
+      themeMode: themeMode,
       routerConfig: _router,
     );
   }
@@ -44,9 +52,12 @@ class MissingConfigurationApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const MaterialApp(
+    return MaterialApp(
+      title: AppBrand.name,
       debugShowCheckedModeBanner: false,
-      home: Scaffold(
+      theme: AppTheme.light(),
+      darkTheme: AppTheme.dark(),
+      home: const Scaffold(
         body: Center(
           child: Padding(
             padding: EdgeInsets.all(24),

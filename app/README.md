@@ -56,7 +56,14 @@ lib/
     di/injection.dart       the single composition root (get_it)
     router/app_router.dart  go_router + authRedirect (route guard); map of all routes
     router/routes.dart      every path (features import this, not the router)
-    router/home_shell.dart  bottom navigation bar: Events, My tickets, My clubs
+    router/home_shell.dart  floating bottom bar: Home, Tickets, Clubs, Profile
+    router/splash_gate.dart the splash minimum time, listened to by the router
+    theme/                  YorPass design system: app_colors.dart (THE palette),
+                            app_theme.dart (light + dark), app_spacing.dart
+                            (spacing, radii, 52 px buttons, motion), app_background.dart
+    brand/app_brand.dart    name "YorPass", tagline, logo files
+    widgets/app_icon.dart   Phosphor icons (SVG, MIT) + AppIcon + IconBubble
+    widgets/app_logo.dart, gradient_button.dart, password_field.dart, motion.dart
     app_bloc_observer.dart  logs bloc transitions (types only)
     pagination/paginated.dart  one page of a list + hasMore (every list feature)
     bloc/event_transformers.dart  debounceRestartable for search boxes (F8)
@@ -77,6 +84,8 @@ lib/
                      saved copy per user when offline), TicketQrCubit (QR code,
                      saved copy in secure storage offline)
     clubs/                  my clubs and my role in a club (read only)
+    settings/               theme System / Light / Dark (ThemeCubit, shared_preferences), Profile tab
+    splash/                 brand splash: random sentences (FR/EN), next event from the cache
     dashboard/              organizer figures of an event (GET /events/:id/dashboard)
     check_in/               QR check-in + offline outbox (Member 4)
       domain/   PendingCheckIn (UUID v4 idempotency key), CheckInResult,
