@@ -9,6 +9,8 @@ import 'package:eventpass/features/dashboard/data/datasources/dashboard_remote_d
 import 'package:eventpass/features/events/data/datasources/events_remote_data_source.dart';
 import 'package:eventpass/features/events/domain/entities/event_draft.dart';
 import 'package:eventpass/features/tickets/data/datasources/ticket_qr_local_data_source.dart';
+import 'package:eventpass/features/tickets/data/datasources/tickets_local_data_source.dart';
+import 'package:eventpass/features/tickets/data/models/ticket_model.dart';
 import 'package:eventpass/features/tickets/data/datasources/tickets_remote_data_source.dart';
 import 'package:eventpass/features/tickets/data/repositories/tickets_repository_impl.dart';
 import 'package:eventpass/features/tickets/domain/entities/ticket.dart';
@@ -46,6 +48,23 @@ class _MemoryQrCache implements TicketQrLocalDataSource {
 
   @override
   Future<void> delete(String ticketId) async => _codes.remove(ticketId);
+}
+
+/// The saved copy of "My tickets" without the phone's secure storage.
+class _MemoryTicketsCache implements TicketsLocalDataSource {
+  final _copies = <String, ({List<TicketModel> tickets, DateTime savedAt})>{};
+
+  @override
+  Future<void> save(
+    String userId,
+    List<TicketModel> tickets,
+    DateTime savedAt,
+  ) async => _copies[userId] = (tickets: tickets, savedAt: savedAt);
+
+  @override
+  Future<({List<TicketModel> tickets, DateTime savedAt})?> read(
+    String userId,
+  ) async => _copies[userId];
 }
 
 /// A signed-in user: its own Dio (Bearer + refresh) and token storage.
@@ -146,11 +165,15 @@ void main() {
       tickets: TicketsRemoteDataSource(first.dio),
       events: EventsRemoteDataSource(first.dio),
       qrCache: _MemoryQrCache(),
+      ticketsCache: _MemoryTicketsCache(),
+      currentUserId: () => 'first',
     );
     final secondTickets = TicketsRepositoryImpl(
       tickets: TicketsRemoteDataSource(second.dio),
       events: EventsRemoteDataSource(second.dio),
       qrCache: _MemoryQrCache(),
+      ticketsCache: _MemoryTicketsCache(),
+      currentUserId: () => 'second',
     );
     final mine = (await firstTickets.register(created.id) as Ok<Ticket>).value;
     final theirs =
@@ -165,6 +188,12 @@ void main() {
       (t) => t.id == mine.id,
     );
     expect(listed.event?.title, 'Contract test night');
+    // ...and saved on the phone with its event, for the door (offline).
+    final saved = await firstTickets.getCachedMyTickets();
+    expect(
+      saved?.tickets.firstWhere((t) => t.id == mine.id).event?.title,
+      'Contract test night',
+    );
 
     // QR code (Member 4's endpoint): only for the confirmed ticket.
     final qr = (await firstTickets.getTicketQr(mine.id) as Ok<TicketQr>).value;

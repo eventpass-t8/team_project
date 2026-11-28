@@ -8,7 +8,9 @@ import '../../domain/entities/ticket.dart';
 import '../../domain/entities/ticket_qr.dart';
 import '../../domain/repositories/tickets_repository.dart';
 import '../datasources/ticket_qr_local_data_source.dart';
+import '../datasources/tickets_local_data_source.dart';
 import '../datasources/tickets_remote_data_source.dart';
+import '../models/ticket_model.dart';
 
 /// Tickets + their events. The ticket DTO of the API has only `eventId`, so
 /// the events of a page are loaded here, ONCE per distinct event and in
@@ -19,12 +21,19 @@ class TicketsRepositoryImpl implements TicketsRepository {
     required this._tickets,
     required this._events,
     required this._qrCache,
+    required this._ticketsCache,
+    required this._currentUserId,
     DateTime Function()? now,
   }) : _now = now ?? DateTime.now;
 
   final TicketsRemoteDataSource _tickets;
   final EventsRemoteDataSource _events;
   final TicketQrLocalDataSource _qrCache;
+  final TicketsLocalDataSource _ticketsCache;
+
+  /// Id of the signed-in user (`null` if nobody): the saved copy of "My
+  /// tickets" belongs to one user. Given by the composition root.
+  final String? Function() _currentUserId;
   final DateTime Function() _now;
 
   @override
@@ -40,16 +49,40 @@ class TicketsRepositoryImpl implements TicketsRepository {
           if (t.event == null) t.eventId,
       };
       final events = await _loadEvents(missing);
-      return Paginated(
-        items: [
-          for (final t in result.items)
-            t.event == null ? t.withEvent(events[t.eventId]) : t,
-        ],
+      final items = [
+        for (final t in result.items)
+          t.event == null ? t.withEvent(events[t.eventId]) : t,
+      ];
+      if (page == 1) await _saveTickets(items);
+      return Paginated<Ticket>(
+        items: items,
         page: result.page,
         totalPages: result.totalPages,
         total: result.total,
       );
     });
+  }
+
+  @override
+  Future<CachedTickets?> getCachedMyTickets() async {
+    final userId = _currentUserId();
+    if (userId == null) return null;
+    try {
+      final saved = await _ticketsCache.read(userId);
+      if (saved == null) return null;
+      return (tickets: saved.tickets, savedAt: saved.savedAt);
+    } catch (_) {
+      return null; // unreadable copy: as if nothing was saved
+    }
+  }
+
+  /// Best effort, like every cache: never turns a success into an error.
+  Future<void> _saveTickets(List<TicketModel> tickets) async {
+    final userId = _currentUserId();
+    if (userId == null) return;
+    try {
+      await _ticketsCache.save(userId, tickets, _now());
+    } catch (_) {}
   }
 
   @override

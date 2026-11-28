@@ -65,6 +65,12 @@ class _TicketsList extends StatelessWidget {
       children: [
         if (state.status == MyTicketsStatus.loading)
           const LinearProgressIndicator(),
+        if (state.cachedAt != null)
+          _OfflineBanner(
+            savedAt: state.cachedAt!,
+            stillLoading: state.status == MyTicketsStatus.loading,
+            onRetry: () => bloc.add(const MyTicketsRefreshed()),
+          ),
         Expanded(
           child: RefreshIndicator(
             onRefresh: () {
@@ -101,6 +107,38 @@ class _TicketsList extends StatelessWidget {
               ),
             ),
           ),
+        ),
+      ],
+    );
+  }
+}
+
+class _OfflineBanner extends StatelessWidget {
+  const _OfflineBanner({
+    required this.savedAt,
+    required this.stillLoading,
+    required this.onRetry,
+  });
+
+  final DateTime savedAt;
+  final bool stillLoading;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final localizations = MaterialLocalizations.of(context);
+    final time = localizations.formatTimeOfDay(TimeOfDay.fromDateTime(savedAt));
+    final day = localizations.formatShortDate(savedAt);
+    return MaterialBanner(
+      leading: const Icon(Icons.cloud_off),
+      content: Text(
+        'Offline. Showing your tickets saved on $day at $time. '
+        'Saved QR codes still open.',
+      ),
+      actions: [
+        TextButton(
+          onPressed: stillLoading ? null : onRetry,
+          child: const Text('Retry'),
         ),
       ],
     );

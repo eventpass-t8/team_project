@@ -10,8 +10,9 @@ import '../../domain/entities/campus_event.dart';
 import '../cubit/event_detail_cubit.dart';
 import '../widgets/event_card.dart';
 
-/// Everything about one event, the "Register" button, and the organizer
-/// actions (edit, dashboard, cancel) for organizers of its club.
+/// Everything about one event, the "Register" button, the door scanner for
+/// organizers and staff of its club, and the organizer actions (edit,
+/// dashboard, cancel).
 class EventDetailPage extends StatelessWidget {
   const EventDetailPage({super.key, required this.eventId});
 
@@ -57,6 +58,13 @@ class _Loaded extends StatelessWidget {
       appBar: AppBar(
         title: const Text('Event'),
         actions: [
+          if (state.canScan && !event.isCancelled)
+            IconButton(
+              tooltip: 'Scan tickets',
+              icon: const Icon(Icons.qr_code_scanner),
+              onPressed: () =>
+                  context.push(AppRoutes.checkIn(event.id), extra: event.title),
+            ),
           if (state.canManage && !event.isCancelled) ...[
             IconButton(
               tooltip: 'Dashboard',

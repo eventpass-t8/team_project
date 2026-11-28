@@ -11,7 +11,10 @@ part 'my_tickets_event.dart';
 part 'my_tickets_state.dart';
 
 /// "My tickets": list, pagination and cancellation with an OPTIMISTIC
-/// UPDATE and ROLLBACK (F8):
+/// UPDATE and ROLLBACK (F8). Without network, the copy saved on the phone is
+/// shown (with its date), so tickets and QR codes are usable at the door.
+///
+/// Cancellation:
 ///
 /// 1. the ticket is shown as cancelled immediately (no waiting);
 /// 2. the request is sent;
@@ -21,6 +24,7 @@ part 'my_tickets_state.dart';
 class MyTicketsBloc extends Bloc<MyTicketsEvent, MyTicketsState> {
   MyTicketsBloc({
     required this._getMyTickets,
+    required this._getCachedMyTickets,
     required this._cancelTicket,
     DateTime Function()? now,
   }) : _now = now ?? DateTime.now,
@@ -34,6 +38,7 @@ class MyTicketsBloc extends Bloc<MyTicketsEvent, MyTicketsState> {
   }
 
   final GetMyTickets _getMyTickets;
+  final GetCachedMyTickets _getCachedMyTickets;
   final CancelTicket _cancelTicket;
   final DateTime Function() _now;
 
@@ -64,10 +69,31 @@ class MyTicketsBloc extends Bloc<MyTicketsEvent, MyTicketsState> {
             tickets: value.items,
             page: value.page,
             hasMore: value.hasMore,
+            clearCachedAt: true,
           ),
         );
       case Err(:final failure) when state.tickets.isNotEmpty:
         emit(state.copyWith(status: MyTicketsStatus.success, failure: failure));
+      case Err(failure: final NetworkFailure failure):
+        // Offline and nothing on screen: the copy saved on the phone.
+        final cached = await _getCachedMyTickets();
+        if (version != _version) return;
+        if (cached == null) {
+          emit(
+            state.copyWith(status: MyTicketsStatus.failure, failure: failure),
+          );
+          return;
+        }
+        emit(
+          state.copyWith(
+            status: MyTicketsStatus.success,
+            tickets: cached.tickets,
+            page: 1,
+            hasMore: false,
+            cachedAt: cached.savedAt,
+            failure: failure,
+          ),
+        );
       case Err(:final failure):
         emit(state.copyWith(status: MyTicketsStatus.failure, failure: failure));
     }

@@ -86,6 +86,10 @@ final class EventDetailLoaded extends EventDetailState {
 
   bool get canManage => club?.isOrganizer ?? false;
 
+  /// Organizers and door staff of the club scan tickets at the door
+  /// (the API checks the role again on every check-in).
+  bool get canScan => canManage || (club?.isStaff ?? false);
+
   EventDetailLoaded copyWith({
     bool? isCancelling,
     Failure? actionFailure,

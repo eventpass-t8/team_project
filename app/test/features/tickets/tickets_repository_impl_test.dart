@@ -5,6 +5,7 @@ import 'package:eventpass/core/result/result.dart';
 import 'package:eventpass/features/events/data/datasources/events_remote_data_source.dart';
 import 'package:eventpass/features/events/data/models/campus_event_model.dart';
 import 'package:eventpass/features/tickets/data/datasources/ticket_qr_local_data_source.dart';
+import 'package:eventpass/features/tickets/data/datasources/tickets_local_data_source.dart';
 import 'package:eventpass/features/tickets/data/datasources/tickets_remote_data_source.dart';
 import 'package:eventpass/features/tickets/data/models/ticket_model.dart';
 import 'package:eventpass/features/tickets/data/repositories/tickets_repository_impl.dart';
@@ -21,6 +22,8 @@ class MockTicketsRemote extends Mock implements TicketsRemoteDataSource {}
 class MockEventsRemote extends Mock implements EventsRemoteDataSource {}
 
 class MockQrCache extends Mock implements TicketQrLocalDataSource {}
+
+class MockTicketsCache extends Mock implements TicketsLocalDataSource {}
 
 DioException _dioError({int? status, String? code}) {
   final options = RequestOptions(path: '/tickets/t1/qr');
@@ -45,21 +48,31 @@ void main() {
   late MockTicketsRemote tickets;
   late MockEventsRemote events;
   late MockQrCache qrCache;
+  late MockTicketsCache ticketsCache;
   late TicketsRepositoryImpl repository;
+  String? userId;
   final now = DateTime.utc(2026, 12, 1, 18);
 
-  setUpAll(() => registerFallbackValue(DateTime(2026)));
+  setUpAll(() {
+    registerFallbackValue(DateTime(2026));
+    registerFallbackValue(<TicketModel>[]);
+  });
 
   setUp(() {
     tickets = MockTicketsRemote();
     events = MockEventsRemote();
     qrCache = MockQrCache();
+    ticketsCache = MockTicketsCache();
+    userId = 'user-1';
     when(() => qrCache.save(any(), any(), any())).thenAnswer((_) async {});
     when(() => qrCache.delete(any())).thenAnswer((_) async {});
+    when(() => ticketsCache.save(any(), any(), any())).thenAnswer((_) async {});
     repository = TicketsRepositoryImpl(
       tickets: tickets,
       events: events,
       qrCache: qrCache,
+      ticketsCache: ticketsCache,
+      currentUserId: () => userId,
       now: () => now,
     );
   });
@@ -240,6 +253,95 @@ void main() {
 
       expect(result, isA<Ok<void>>());
       verify(() => qrCache.delete('t1')).called(1);
+    });
+  });
+
+  group('My tickets saved on the phone, per user', () {
+    Paginated<TicketModel> onePage(int page) => Paginated(
+      items: [TicketModel.fromJson(ticketJson('t1', eventId: 'e1'))],
+      page: page,
+      totalPages: 2,
+      total: 2,
+    );
+
+    setUp(() {
+      when(() => events.fetchEvent(any())).thenAnswer(
+        (i) async => CampusEventModel.fromJson(
+          eventJson(i.positionalArguments.first as String),
+        ),
+      );
+    });
+
+    test('page 1 is saved for the signed-in user, with its events', () async {
+      when(
+        () => tickets.fetchMyTickets(page: 1),
+      ).thenAnswer((_) async => onePage(1));
+
+      await repository.getMyTickets(page: 1);
+
+      final saved =
+          verify(
+                () => ticketsCache.save('user-1', captureAny(), now),
+              ).captured.single
+              as List<TicketModel>;
+      expect(saved.single.event?.id, 'e1');
+    });
+
+    test('other pages are not saved', () async {
+      when(
+        () => tickets.fetchMyTickets(page: 2),
+      ).thenAnswer((_) async => onePage(2));
+
+      await repository.getMyTickets(page: 2);
+
+      verifyNever(() => ticketsCache.save(any(), any(), any()));
+    });
+
+    test('nobody signed in: nothing saved, nothing read', () async {
+      userId = null;
+      when(
+        () => tickets.fetchMyTickets(page: 1),
+      ).thenAnswer((_) async => onePage(1));
+
+      await repository.getMyTickets(page: 1);
+
+      verifyNever(() => ticketsCache.save(any(), any(), any()));
+      expect(await repository.getCachedMyTickets(), isNull);
+      verifyNever(() => ticketsCache.read(any()));
+    });
+
+    test('the saved copy of THIS user is returned', () async {
+      final savedAt = DateTime(2026, 11, 30);
+      when(() => ticketsCache.read('user-1')).thenAnswer(
+        (_) async => (
+          tickets: [TicketModel.fromJson(ticketJson('t1'))],
+          savedAt: savedAt,
+        ),
+      );
+
+      final cached = await repository.getCachedMyTickets();
+
+      expect(cached?.tickets.single.id, 't1');
+      expect(cached?.savedAt, savedAt);
+    });
+
+    test('an unreadable copy counts as nothing saved', () async {
+      when(
+        () => ticketsCache.read('user-1'),
+      ).thenThrow(const FormatException());
+
+      expect(await repository.getCachedMyTickets(), isNull);
+    });
+
+    test('a copy that cannot be written does not fail the list', () async {
+      when(
+        () => tickets.fetchMyTickets(page: 1),
+      ).thenAnswer((_) async => onePage(1));
+      when(
+        () => ticketsCache.save(any(), any(), any()),
+      ).thenThrow(Exception('storage locked'));
+
+      expect(await repository.getMyTickets(page: 1), isA<Ok<dynamic>>());
     });
   });
 }

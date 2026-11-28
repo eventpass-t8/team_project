@@ -73,8 +73,9 @@ lib/
                      network, optional club filter), EventDetailCubit,
                      EventFormCubit (422 under fields), list / details / form pages
     tickets/                registration and "My tickets" (Member 3 screens)
-      presentation/  RegistrationCubit, MyTicketsBloc (optimistic cancel + rollback),
-                     TicketQrCubit (QR code, saved copy in secure storage offline)
+      presentation/  RegistrationCubit, MyTicketsBloc (optimistic cancel + rollback,
+                     saved copy per user when offline), TicketQrCubit (QR code,
+                     saved copy in secure storage offline)
     clubs/                  my clubs and my role in a club (read only)
     dashboard/              organizer figures of an event (GET /events/:id/dashboard)
     check_in/               QR check-in + offline outbox (Member 4)
@@ -112,10 +113,12 @@ test/                       bloc_test, repository, widget, interceptor, error ma
 
 ## Check-in (Member 4)
 
-Route `/check-in` (`AppRoutes.checkIn`) is behind the same auth redirect as
-`/home`; the events list has a discreet "Scanner" shortcut. The page uses
-`mobile_scanner` for QR codes and also offers a manual QR-token field (useful
-for tests and devices without a camera).
+Route `/events/:eventId/check-in` (`AppRoutes.checkIn(eventId)`) is behind the
+same auth redirect as `/home`. Organizers and door staff of the club open it
+with **Scan tickets** on the event details (Member 3 integration): the event is
+given by the route, so only the QR is scanned. The page uses `mobile_scanner`
+for QR codes and also offers a manual QR-token field (useful for tests and
+devices without a camera).
 
 Each scan gets **one UUID v4 idempotency key** and is written to
 `checkin.outbox.v1` (SharedPreferencesAsync) **before** any request. The key is
