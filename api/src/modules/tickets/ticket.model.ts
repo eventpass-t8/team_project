@@ -35,7 +35,8 @@ const ticketSchema = new Schema(
 ticketSchema.index({ event: 1, attendee: 1 }, { unique: true });
 // Promotion (first waitlisted by seq), counts per status.
 ticketSchema.index({ event: 1, status: 1, waitlistSeq: 1 });
-// "My tickets", newest first.
+// "My tickets", newest first. The attendee prefix supports the owner query and
+// createdAt supports its sort; an optional event filter is applied after fetch.
 ticketSchema.index({ attendee: 1, createdAt: -1 });
 
 export type TicketDocument = HydratedDocument<InferSchemaType<typeof ticketSchema>>;

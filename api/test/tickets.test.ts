@@ -218,6 +218,43 @@ describe('registration and tickets', () => {
       const waitlisted = await api.get('/api/v1/tickets/me?status=waitlisted').set(bearer(me!.accessToken));
       assert.equal(waitlisted.body.data.length, 0);
     });
+
+    it('/tickets/me?eventId=... filters to a single event', async () => {
+      const { x, clubId } = await standardClub();
+      const e1 = await createEvent(x, clubId, { title: 'Event A' });
+      const e2 = await createEvent(x, clubId, { title: 'Event B' });
+      const [me] = await attendees('ev', 1);
+      await registerFor(me!, e1);
+      await registerFor(me!, e2);
+      const res = await api.get(`/api/v1/tickets/me?eventId=${e1}`).set(bearer(me!.accessToken));
+      assert.equal(res.status, 200);
+      assert.equal(res.body.data.length, 1);
+      assert.equal(res.body.data[0].eventId, e1);
+    });
+
+    it('ticket DTO shape is correct (all required fields, no internal fields)', async () => {
+      const { x, clubId } = await standardClub();
+      const eventId = await createEvent(x, clubId);
+      const [me] = await attendees('dt', 1);
+      const reg = await registerFor(me!, eventId);
+      assert.equal(reg.status, 201);
+      const ticket = reg.body.data;
+      assert.deepEqual(Object.keys(ticket).sort(), [
+        'cancelledAt', 'checkedInAt', 'clubId', 'confirmedAt',
+        'createdAt', 'eventId', 'id', 'status', 'waitlistPosition',
+      ]);
+      assert.equal(ticket.status, 'confirmed');
+      assert.equal(ticket.waitlistPosition, null);
+      assert.ok(ticket.confirmedAt);
+      assert.equal(ticket.cancelledAt, null);
+      assert.equal(ticket.checkedInAt, null);
+    });
+
+    it('cancelling an unknown or malformed ticket id returns 404/422', async () => {
+      const { x } = await standardClub();
+      assert.equal((await api.delete(`/api/v1/tickets/${MISSING_ID}`).set(bearer(x.accessToken))).status, 404);
+      assert.equal((await api.delete('/api/v1/tickets/bad-id').set(bearer(x.accessToken))).status, 422);
+    });
   });
 
   describe('provisional check-in contract (for Member 4)', () => {

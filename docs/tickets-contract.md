@@ -155,7 +155,7 @@ New codes below must be added there when implemented **[TEAM-CODES]**.
 | Method | Path | Who | Success | Main errors |
 |--------|------|-----|---------|-------------|
 | POST | `/events/:eventId/registrations` | any signed-in user | **201** new ticket (`confirmed` or `waitlisted`); **200** already registered | 404 event, 409 `EVENT_CLOSED`, 409/503 transaction codes |
-| GET | `/tickets/me?page&limit&status` | attendee | 200 `{ data: [ticket], meta }` | — |
+| GET | `/tickets/me?page&limit&status&eventId` | attendee | 200 `{ data: [ticket], meta }` | — |
 | GET | `/tickets/:ticketId` | the attendee; organizer/staff of `ticket.club` | 200 `{ data: ticket }` | **404** for anyone else (BOLA) |
 | DELETE | `/tickets/:ticketId` | the attendee; organizer of `ticket.club` | **204** (cancelled; promotion done) | 404, 409 `TICKET_ALREADY_USED` |
 
@@ -209,7 +209,8 @@ the stored result (`duplicate`); same key with a different QR → 422
 | TD3 [TEAM-QR] | QR = Ed25519-signed JWT, private key in a platform secret, public key for offline pre-check | yes |
 | TD4 | QR served by M4 at `/tickets/:ticketId/qr` (M2's ticket DTO has no QR) | yes (no M2 → M4 code dependency) |
 | TD5 | `checkedInAt` written only via M2's `claimTicketForCheckIn`, called by M4 | yes (one writer per collection, like memberships) |
-| TD6 | Cancellation rules: deadline before `startsAt`? organizer may cancel any ticket? | M2 decides |
+| TD6 | Cancellation rules: deadline before `startsAt`? organizer may cancel any ticket? | **Decided by M2:** no deadline (conservative default); attendee or organizer of the club may cancel any non-checked-in ticket at any time (staff cannot cancel). `cancelledAt` and idempotency implemented. |
+| TD10 | `eventId` filter on `GET /tickets/me` | **Decided by M2:** `?eventId=<objectId>` added (non-breaking; existing clients that omit it still see all their tickets). The current plan uses `{attendee, createdAt: -1}` for the attendee-scoped list and ordering, then filters `eventId` at `FETCH`; the `{event, attendee}` unique index is not selected because it cannot provide the requested date order. No additional index is added without representative workload evidence. |
 | TD7 | QR `exp` grace after `endsAt` | e.g. 12 h |
 | TD8 | Who lists check-ins: organizer only, or staff too | organizer + staff |
 | TD9 [TEAM-CODES] | New error codes: `EVENT_CLOSED`, `TICKET_ALREADY_USED`, `TICKET_NOT_CONFIRMED`, `ALREADY_CHECKED_IN`, `INVALID_QR`, `WRONG_EVENT`, `IDEMPOTENCY_KEY_REUSED` | add to api-conventions.md when implemented |
